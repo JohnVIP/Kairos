@@ -6,6 +6,14 @@ cd "$root"
 
 xcodegen generate
 
+iconset="$root/build/Kairos.iconset"
+vol_icns="$root/build/VolumeIcon.icns"
+rm -rf "$iconset" "$vol_icns"
+mkdir -p "$iconset"
+cp "$root/Kairos/Assets.xcassets/AppIcon.appiconset"/icon_*.png "$iconset/"
+iconutil -c icns "$iconset" -o "$vol_icns"
+rm -rf "$iconset"
+
 checksum_files=()
 
 for arch in arm64 x86_64; do
@@ -17,21 +25,31 @@ for arch in arm64 x86_64; do
   zip_name="Kairos-${version}-macos-${arch}.zip"
   dmg_name="Kairos-${version}-macos-${arch}.dmg"
   zip_out="$root/build/$zip_name"
+  dmg_rw="$root/build/Kairos-${version}-macos-${arch}-rw.dmg"
   dmg_out="$root/build/$dmg_name"
   stage="$root/build/dmg-stage-${arch}"
+  mnt="$root/build/dmg-mnt-${arch}"
 
-  rm -rf "$stage" "$zip_out" "$dmg_out"
+  rm -rf "$stage" "$mnt" "$zip_out" "$dmg_rw" "$dmg_out"
   ditto -c -k --keepParent "$app" "$zip_out"
 
-  mkdir -p "$stage"
+  mkdir -p "$stage" "$mnt"
   cp -R "$app" "$stage/Kairos.app"
   ln -s /Applications "$stage/Applications"
-  hdiutil create -volname "Kairos ${version} (${arch})" -srcfolder "$stage" -ov -format UDZO "$dmg_out"
-  rm -rf "$stage"
+  cp "$vol_icns" "$stage/.VolumeIcon.icns"
+
+  hdiutil create -volname "Kairos ${version} (${arch})" -srcfolder "$stage" -fs HFS+ -ov -format UDRW "$dmg_rw"
+  hdiutil attach "$dmg_rw" -mountpoint "$mnt" -nobrowse -readwrite
+  SetFile -a C "$mnt"
+  SetFile -a V "$mnt/.VolumeIcon.icns"
+  hdiutil detach "$mnt"
+  hdiutil convert "$dmg_rw" -format UDZO -imagekey zlib-level=9 -o "$dmg_out"
+  rm -rf "$stage" "$mnt" "$dmg_rw"
 
   checksum_files+=("$dmg_name" "$zip_name")
 done
 
+rm -f "$vol_icns"
 (cd "$root/build" && shasum -a 256 "${checksum_files[@]}" > SHA256SUMS.txt)
 
 for f in "${checksum_files[@]}"; do
