@@ -1,0 +1,662 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		02A7DA40D92E0D14486C451C /* WeatherRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C9E92294CB441275D633EE /* WeatherRepository.swift */; };
+		0EDECA9254F403F7C48F2F3B /* NewsFeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE8420E7DC76B0EF9CA3A754 /* NewsFeedTests.swift */; };
+		1552867A8EFB65A652C0FF49 /* CivilDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2242C4A40D35E0DBC536EBB4 /* CivilDate.swift */; };
+		1E496AACE95A6DBAD7AF8E31 /* FeedParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6DA05E160E1B0D5541E25C5 /* FeedParser.swift */; };
+		1FCFD427C5570EF71A3403FE /* CalendarCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 036A5E2BD671F3ADE7D9CFDC /* CalendarCoreTests.swift */; };
+		212A57651A252CF8D08440C6 /* WeatherModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC32B875EDBD189418B7CEC1 /* WeatherModels.swift */; };
+		38BD43A6FB7F60E58AE5460F /* SingleInstance.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAD174C5732651756EF32070 /* SingleInstance.swift */; };
+		3EF1A26D9A0B4D1FFD23F5E9 /* PreferencesWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35628D57BDD31DE8CBBDCA86 /* PreferencesWindowController.swift */; };
+		445C7A74301F1A63A544E2F0 /* NewsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78B0C07CF75A16F8A102C25 /* NewsModels.swift */; };
+		4D2D2A166C34A39610597BA6 /* PaperTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E7DE27A4033861F891A35D /* PaperTheme.swift */; };
+		4F4C8809DCDA1E974DE27FC9 /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45EC3186D699D6AC21A36809 /* SettingsTests.swift */; };
+		577652BAAA9CD79144949759 /* NewsRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC8902606778DF1A6C9DBEAF /* NewsRepository.swift */; };
+		5A10BD7C215D530D35318700 /* forest.png in Resources */ = {isa = PBXBuildFile; fileRef = 1F10F904D53027439AB71061 /* forest.png */; };
+		6026105C53AA2C61A6256C92 /* PaperPainter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E39BB8BCE5F943653FCFC40C /* PaperPainter.swift */; };
+		61CCC92581CE9712A6B37F01 /* DetailPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C331E2F0005E872AF6203A /* DetailPanel.swift */; };
+		68638E0FCBF0C1F609E3C014 /* ReleasePreflightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E3EF1B2A8CF6C61AB23D2F9 /* ReleasePreflightTests.swift */; };
+		6C3C8F3C2059CEBDA5925075 /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03A19E139192D6C2612D5533 /* CalendarStore.swift */; };
+		732CE2B433112941193EF50A /* LaunchAtLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88906E9302A04F221761B21B /* LaunchAtLogin.swift */; };
+		798159D2398453F1EF867730 /* PaperFlipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59B473C1F3B570F0FA39E68 /* PaperFlipView.swift */; };
+		8215292D9F56F5D8FB089DF0 /* DesktopWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 056CDC25A0958FF64C7B2175 /* DesktopWindowController.swift */; };
+		83D3BB422AA9EDCF30F06981 /* PageTurnEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34777D7709B734DFE30FA69D /* PageTurnEngine.swift */; };
+		8700D3A3D3D22052276029B5 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3631AFC820F69AFBEF0E30E1 /* SettingsStore.swift */; };
+		939ED3B90813F98A485F0860 /* GestureAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43CD728B947F5EE340115152 /* GestureAdapter.swift */; };
+		AE8A525B2F8E8CCBCBD63E1D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F697F05F95618155A43C5AD4 /* Assets.xcassets */; };
+		B5AE573C7446DBCB5F1C7399 /* FixtureNews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 007E83FAEBB4EB036D4071A0 /* FixtureNews.swift */; };
+		B965A58867F238F1A2C0284A /* AssetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F9199E011B34CC931061A7 /* AssetStore.swift */; };
+		BB4DA9AE264B44725D82187C /* graphite.png in Resources */ = {isa = PBXBuildFile; fileRef = 1555DBEEDE25EEF597FD23CC /* graphite.png */; };
+		C10EB13957A7583EE0A9BCC6 /* ivory.png in Resources */ = {isa = PBXBuildFile; fileRef = E84B11C5FB1FE6BBCF1016C4 /* ivory.png */; };
+		C4CFD47E46D4AE7EA7BE3A70 /* LunarWeatherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D48F84BECE6170806CAC3F8 /* LunarWeatherTests.swift */; };
+		C78447796FA97344D0B6D17B /* ring.png in Resources */ = {isa = PBXBuildFile; fileRef = 3A858CF583A852B3B130E7F5 /* ring.png */; };
+		CEDF1E0C568CD1354D639775 /* LocationResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C78ADF2EECE6E5FACB1D80 /* LocationResolver.swift */; };
+		D131AD825F09FBEE26F11B4E /* HardeningTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31FF9CEBF90D4324553D6CF1 /* HardeningTests.swift */; };
+		D32223D3E212839AEAB162BF /* PageTurnEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97899050F3B3A30D0FC08264 /* PageTurnEngineTests.swift */; };
+		D35162C9F6ACD71D1CCC567C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C12D6F2A6C8784E5FDF98ABB /* PrivacyInfo.xcprivacy */; };
+		D4E6528365E2A01AD3CD5DDF /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01649EDCE47742210F66CC33 /* main.swift */; };
+		E5B29F3EAFB6F8B3987CEB6D /* FeedBackoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = D006BFBF26ADDFBE40268794 /* FeedBackoff.swift */; };
+		EB254DEDC1748811DC0DC1FC /* CalendarSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 780B4D92381E668D0226CD0B /* CalendarSceneView.swift */; };
+		EC72B7D88EB5D48863520737 /* LunarCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7B35449A0654244DDBDFDB8 /* LunarCalendar.swift */; };
+		EFA1AD9BE585A8E092F0FAD7 /* DesignMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F71DB2FAC94CEEAE0F3FAFE7 /* DesignMetrics.swift */; };
+		F7044EFE9164CEB93B47A964 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67E9861C446DE1A861782416 /* AppDelegate.swift */; };
+		FC368D5FB94049BB4E7B7102 /* SourceCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B127336BF1CBA233B9C264D /* SourceCatalog.swift */; };
+		FC5FDAA9AAE08C1375DFEA7A /* PageGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABBF5CCE611ADC8F3B6034BC /* PageGeometry.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4F2E06E0B03B22D106C9A25E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E64FEF4991E8210A9E26C0F7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6CD36DBB9B1781513D7A5353;
+			remoteInfo = Kairos;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		007E83FAEBB4EB036D4071A0 /* FixtureNews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixtureNews.swift; sourceTree = "<group>"; };
+		01649EDCE47742210F66CC33 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		036A5E2BD671F3ADE7D9CFDC /* CalendarCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarCoreTests.swift; sourceTree = "<group>"; };
+		03A19E139192D6C2612D5533 /* CalendarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarStore.swift; sourceTree = "<group>"; };
+		056CDC25A0958FF64C7B2175 /* DesktopWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopWindowController.swift; sourceTree = "<group>"; };
+		0E3EF1B2A8CF6C61AB23D2F9 /* ReleasePreflightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleasePreflightTests.swift; sourceTree = "<group>"; };
+		1555DBEEDE25EEF597FD23CC /* graphite.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = graphite.png; sourceTree = "<group>"; };
+		1F10F904D53027439AB71061 /* forest.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = forest.png; sourceTree = "<group>"; };
+		2242C4A40D35E0DBC536EBB4 /* CivilDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CivilDate.swift; sourceTree = "<group>"; };
+		31FF9CEBF90D4324553D6CF1 /* HardeningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardeningTests.swift; sourceTree = "<group>"; };
+		34777D7709B734DFE30FA69D /* PageTurnEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTurnEngine.swift; sourceTree = "<group>"; };
+		35628D57BDD31DE8CBBDCA86 /* PreferencesWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesWindowController.swift; sourceTree = "<group>"; };
+		3631AFC820F69AFBEF0E30E1 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		3A858CF583A852B3B130E7F5 /* ring.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ring.png; sourceTree = "<group>"; };
+		40C78ADF2EECE6E5FACB1D80 /* LocationResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationResolver.swift; sourceTree = "<group>"; };
+		43CD728B947F5EE340115152 /* GestureAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureAdapter.swift; sourceTree = "<group>"; };
+		45EC3186D699D6AC21A36809 /* SettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
+		4D2465E4BB7D301FB75862B3 /* KairosTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KairosTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		67C9E92294CB441275D633EE /* WeatherRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherRepository.swift; sourceTree = "<group>"; };
+		67E9861C446DE1A861782416 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		69E7DE27A4033861F891A35D /* PaperTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperTheme.swift; sourceTree = "<group>"; };
+		6D48F84BECE6170806CAC3F8 /* LunarWeatherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunarWeatherTests.swift; sourceTree = "<group>"; };
+		780B4D92381E668D0226CD0B /* CalendarSceneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSceneView.swift; sourceTree = "<group>"; };
+		7B127336BF1CBA233B9C264D /* SourceCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceCatalog.swift; sourceTree = "<group>"; };
+		83F9199E011B34CC931061A7 /* AssetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetStore.swift; sourceTree = "<group>"; };
+		88906E9302A04F221761B21B /* LaunchAtLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLogin.swift; sourceTree = "<group>"; };
+		97899050F3B3A30D0FC08264 /* PageTurnEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTurnEngineTests.swift; sourceTree = "<group>"; };
+		A0C331E2F0005E872AF6203A /* DetailPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailPanel.swift; sourceTree = "<group>"; };
+		ABBF5CCE611ADC8F3B6034BC /* PageGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageGeometry.swift; sourceTree = "<group>"; };
+		C12D6F2A6C8784E5FDF98ABB /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C78B0C07CF75A16F8A102C25 /* NewsModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsModels.swift; sourceTree = "<group>"; };
+		D006BFBF26ADDFBE40268794 /* FeedBackoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedBackoff.swift; sourceTree = "<group>"; };
+		D6DA05E160E1B0D5541E25C5 /* FeedParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedParser.swift; sourceTree = "<group>"; };
+		DAD174C5732651756EF32070 /* SingleInstance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingleInstance.swift; sourceTree = "<group>"; };
+		DC32B875EDBD189418B7CEC1 /* WeatherModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherModels.swift; sourceTree = "<group>"; };
+		DC8902606778DF1A6C9DBEAF /* NewsRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsRepository.swift; sourceTree = "<group>"; };
+		E39BB8BCE5F943653FCFC40C /* PaperPainter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperPainter.swift; sourceTree = "<group>"; };
+		E43372EFD253509C9CD5A7F7 /* Kairos.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kairos.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E84B11C5FB1FE6BBCF1016C4 /* ivory.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ivory.png; sourceTree = "<group>"; };
+		EE8420E7DC76B0EF9CA3A754 /* NewsFeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsFeedTests.swift; sourceTree = "<group>"; };
+		F59B473C1F3B570F0FA39E68 /* PaperFlipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperFlipView.swift; sourceTree = "<group>"; };
+		F697F05F95618155A43C5AD4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F71DB2FAC94CEEAE0F3FAFE7 /* DesignMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignMetrics.swift; sourceTree = "<group>"; };
+		F7B35449A0654244DDBDFDB8 /* LunarCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunarCalendar.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		12D49811887B6E854C932473 /* Desktop */ = {
+			isa = PBXGroup;
+			children = (
+				056CDC25A0958FF64C7B2175 /* DesktopWindowController.swift */,
+			);
+			path = Desktop;
+			sourceTree = "<group>";
+		};
+		16603435C979DC7297604C00 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				E43372EFD253509C9CD5A7F7 /* Kairos.app */,
+				4D2465E4BB7D301FB75862B3 /* KairosTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		23257DD8B3B31B8BD8E7B367 = {
+			isa = PBXGroup;
+			children = (
+				AF115EB5B62BBED56B7F3D1D /* Kairos */,
+				911EAB3EEFEA71AC15CE9851 /* KairosTests */,
+				16603435C979DC7297604C00 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		261CDA6575F1B09D8DBCCFD3 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				83F9199E011B34CC931061A7 /* AssetStore.swift */,
+				780B4D92381E668D0226CD0B /* CalendarSceneView.swift */,
+				F71DB2FAC94CEEAE0F3FAFE7 /* DesignMetrics.swift */,
+				A0C331E2F0005E872AF6203A /* DetailPanel.swift */,
+				E39BB8BCE5F943653FCFC40C /* PaperPainter.swift */,
+				69E7DE27A4033861F891A35D /* PaperTheme.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		466C0827FE2E3C9E7DB63934 /* News */ = {
+			isa = PBXGroup;
+			children = (
+				D006BFBF26ADDFBE40268794 /* FeedBackoff.swift */,
+				D6DA05E160E1B0D5541E25C5 /* FeedParser.swift */,
+				007E83FAEBB4EB036D4071A0 /* FixtureNews.swift */,
+				C78B0C07CF75A16F8A102C25 /* NewsModels.swift */,
+				DC8902606778DF1A6C9DBEAF /* NewsRepository.swift */,
+				7B127336BF1CBA233B9C264D /* SourceCatalog.swift */,
+			);
+			path = News;
+			sourceTree = "<group>";
+		};
+		561D69E0F69C3C76BCD203B1 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				1F10F904D53027439AB71061 /* forest.png */,
+				1555DBEEDE25EEF597FD23CC /* graphite.png */,
+				E84B11C5FB1FE6BBCF1016C4 /* ivory.png */,
+				3A858CF583A852B3B130E7F5 /* ring.png */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		70A6E1632EFF669D2BCDD0FB /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				88906E9302A04F221761B21B /* LaunchAtLogin.swift */,
+				35628D57BDD31DE8CBBDCA86 /* PreferencesWindowController.swift */,
+				3631AFC820F69AFBEF0E30E1 /* SettingsStore.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		7B549CDBBA9932079F6249FA /* Weather */ = {
+			isa = PBXGroup;
+			children = (
+				40C78ADF2EECE6E5FACB1D80 /* LocationResolver.swift */,
+				DC32B875EDBD189418B7CEC1 /* WeatherModels.swift */,
+				67C9E92294CB441275D633EE /* WeatherRepository.swift */,
+			);
+			path = Weather;
+			sourceTree = "<group>";
+		};
+		8675F1B9AA87FBDE6DA6C0A8 /* Input */ = {
+			isa = PBXGroup;
+			children = (
+				43CD728B947F5EE340115152 /* GestureAdapter.swift */,
+			);
+			path = Input;
+			sourceTree = "<group>";
+		};
+		8AEC6A23A85E972C05CDD1CD /* App */ = {
+			isa = PBXGroup;
+			children = (
+				67E9861C446DE1A861782416 /* AppDelegate.swift */,
+				01649EDCE47742210F66CC33 /* main.swift */,
+				DAD174C5732651756EF32070 /* SingleInstance.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		911EAB3EEFEA71AC15CE9851 /* KairosTests */ = {
+			isa = PBXGroup;
+			children = (
+				036A5E2BD671F3ADE7D9CFDC /* CalendarCoreTests.swift */,
+				31FF9CEBF90D4324553D6CF1 /* HardeningTests.swift */,
+				6D48F84BECE6170806CAC3F8 /* LunarWeatherTests.swift */,
+				EE8420E7DC76B0EF9CA3A754 /* NewsFeedTests.swift */,
+				97899050F3B3A30D0FC08264 /* PageTurnEngineTests.swift */,
+				0E3EF1B2A8CF6C61AB23D2F9 /* ReleasePreflightTests.swift */,
+				45EC3186D699D6AC21A36809 /* SettingsTests.swift */,
+			);
+			path = KairosTests;
+			sourceTree = "<group>";
+		};
+		981AA77A5821FCF1371C6869 /* CalendarCore */ = {
+			isa = PBXGroup;
+			children = (
+				03A19E139192D6C2612D5533 /* CalendarStore.swift */,
+				2242C4A40D35E0DBC536EBB4 /* CivilDate.swift */,
+				F7B35449A0654244DDBDFDB8 /* LunarCalendar.swift */,
+			);
+			path = CalendarCore;
+			sourceTree = "<group>";
+		};
+		9C527A171B11FBC81E1577EB /* Renderer */ = {
+			isa = PBXGroup;
+			children = (
+				ABBF5CCE611ADC8F3B6034BC /* PageGeometry.swift */,
+				F59B473C1F3B570F0FA39E68 /* PaperFlipView.swift */,
+			);
+			path = Renderer;
+			sourceTree = "<group>";
+		};
+		AF115EB5B62BBED56B7F3D1D /* Kairos */ = {
+			isa = PBXGroup;
+			children = (
+				F697F05F95618155A43C5AD4 /* Assets.xcassets */,
+				C12D6F2A6C8784E5FDF98ABB /* PrivacyInfo.xcprivacy */,
+				8AEC6A23A85E972C05CDD1CD /* App */,
+				981AA77A5821FCF1371C6869 /* CalendarCore */,
+				12D49811887B6E854C932473 /* Desktop */,
+				8675F1B9AA87FBDE6DA6C0A8 /* Input */,
+				466C0827FE2E3C9E7DB63934 /* News */,
+				EB752AED65E9AFCAC072CD91 /* PageTurn */,
+				9C527A171B11FBC81E1577EB /* Renderer */,
+				561D69E0F69C3C76BCD203B1 /* Resources */,
+				70A6E1632EFF669D2BCDD0FB /* Settings */,
+				261CDA6575F1B09D8DBCCFD3 /* UI */,
+				7B549CDBBA9932079F6249FA /* Weather */,
+			);
+			path = Kairos;
+			sourceTree = "<group>";
+		};
+		EB752AED65E9AFCAC072CD91 /* PageTurn */ = {
+			isa = PBXGroup;
+			children = (
+				34777D7709B734DFE30FA69D /* PageTurnEngine.swift */,
+			);
+			path = PageTurn;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		6CD36DBB9B1781513D7A5353 /* Kairos */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0071BF05744CF0FC596843C /* Build configuration list for PBXNativeTarget "Kairos" */;
+			buildPhases = (
+				01314336B9680736F168E2C1 /* Sources */,
+				42CA752220353C8A7A34E72D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Kairos;
+			packageProductDependencies = (
+			);
+			productName = Kairos;
+			productReference = E43372EFD253509C9CD5A7F7 /* Kairos.app */;
+			productType = "com.apple.product-type.application";
+		};
+		BB663BD61268A5A10FB69C71 /* KairosTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A97728D97B64E609D4E994EF /* Build configuration list for PBXNativeTarget "KairosTests" */;
+			buildPhases = (
+				7D5B9B31E1258691C794F3E4 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				40B25A7EF82F473315AF7EE7 /* PBXTargetDependency */,
+			);
+			name = KairosTests;
+			packageProductDependencies = (
+			);
+			productName = KairosTests;
+			productReference = 4D2465E4BB7D301FB75862B3 /* KairosTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E64FEF4991E8210A9E26C0F7 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 956BD75DB366E2AA30124BF1 /* Build configuration list for PBXProject "Kairos" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 23257DD8B3B31B8BD8E7B367;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 16603435C979DC7297604C00 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				6CD36DBB9B1781513D7A5353 /* Kairos */,
+				BB663BD61268A5A10FB69C71 /* KairosTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		42CA752220353C8A7A34E72D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AE8A525B2F8E8CCBCBD63E1D /* Assets.xcassets in Resources */,
+				D35162C9F6ACD71D1CCC567C /* PrivacyInfo.xcprivacy in Resources */,
+				5A10BD7C215D530D35318700 /* forest.png in Resources */,
+				BB4DA9AE264B44725D82187C /* graphite.png in Resources */,
+				C10EB13957A7583EE0A9BCC6 /* ivory.png in Resources */,
+				C78447796FA97344D0B6D17B /* ring.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		01314336B9680736F168E2C1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F7044EFE9164CEB93B47A964 /* AppDelegate.swift in Sources */,
+				B965A58867F238F1A2C0284A /* AssetStore.swift in Sources */,
+				EB254DEDC1748811DC0DC1FC /* CalendarSceneView.swift in Sources */,
+				6C3C8F3C2059CEBDA5925075 /* CalendarStore.swift in Sources */,
+				1552867A8EFB65A652C0FF49 /* CivilDate.swift in Sources */,
+				EFA1AD9BE585A8E092F0FAD7 /* DesignMetrics.swift in Sources */,
+				8215292D9F56F5D8FB089DF0 /* DesktopWindowController.swift in Sources */,
+				61CCC92581CE9712A6B37F01 /* DetailPanel.swift in Sources */,
+				E5B29F3EAFB6F8B3987CEB6D /* FeedBackoff.swift in Sources */,
+				1E496AACE95A6DBAD7AF8E31 /* FeedParser.swift in Sources */,
+				B5AE573C7446DBCB5F1C7399 /* FixtureNews.swift in Sources */,
+				939ED3B90813F98A485F0860 /* GestureAdapter.swift in Sources */,
+				732CE2B433112941193EF50A /* LaunchAtLogin.swift in Sources */,
+				CEDF1E0C568CD1354D639775 /* LocationResolver.swift in Sources */,
+				EC72B7D88EB5D48863520737 /* LunarCalendar.swift in Sources */,
+				445C7A74301F1A63A544E2F0 /* NewsModels.swift in Sources */,
+				577652BAAA9CD79144949759 /* NewsRepository.swift in Sources */,
+				FC5FDAA9AAE08C1375DFEA7A /* PageGeometry.swift in Sources */,
+				83D3BB422AA9EDCF30F06981 /* PageTurnEngine.swift in Sources */,
+				798159D2398453F1EF867730 /* PaperFlipView.swift in Sources */,
+				6026105C53AA2C61A6256C92 /* PaperPainter.swift in Sources */,
+				4D2D2A166C34A39610597BA6 /* PaperTheme.swift in Sources */,
+				3EF1A26D9A0B4D1FFD23F5E9 /* PreferencesWindowController.swift in Sources */,
+				8700D3A3D3D22052276029B5 /* SettingsStore.swift in Sources */,
+				38BD43A6FB7F60E58AE5460F /* SingleInstance.swift in Sources */,
+				FC368D5FB94049BB4E7B7102 /* SourceCatalog.swift in Sources */,
+				212A57651A252CF8D08440C6 /* WeatherModels.swift in Sources */,
+				02A7DA40D92E0D14486C451C /* WeatherRepository.swift in Sources */,
+				D4E6528365E2A01AD3CD5DDF /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7D5B9B31E1258691C794F3E4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1FCFD427C5570EF71A3403FE /* CalendarCoreTests.swift in Sources */,
+				D131AD825F09FBEE26F11B4E /* HardeningTests.swift in Sources */,
+				C4CFD47E46D4AE7EA7BE3A70 /* LunarWeatherTests.swift in Sources */,
+				0EDECA9254F403F7C48F2F3B /* NewsFeedTests.swift in Sources */,
+				D32223D3E212839AEAB162BF /* PageTurnEngineTests.swift in Sources */,
+				68638E0FCBF0C1F609E3C014 /* ReleasePreflightTests.swift in Sources */,
+				4F4C8809DCDA1E974DE27FC9 /* SettingsTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		40B25A7EF82F473315AF7EE7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6CD36DBB9B1781513D7A5353 /* Kairos */;
+			targetProxy = 4F2E06E0B03B22D106C9A25E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1EF7EF35AE8D5822C8AE3638 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		210D07AB961F41D3019ECB50 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Kairos/Kairos.entitlements;
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Kairos/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.ardenbuilder.kairos;
+				PRODUCT_MODULE_NAME = Kairos;
+				PRODUCT_NAME = Kairos;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		5973F220C1CFC68498ED2DEF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ardenbuilder.kairos.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kairos.app/Contents/MacOS/Kairos";
+			};
+			name = Release;
+		};
+		AB30A4EC7024B26309D398B8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		C03D906342ABE2FAF9A1971C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Kairos/Kairos.entitlements;
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Kairos/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.ardenbuilder.kairos;
+				PRODUCT_MODULE_NAME = Kairos;
+				PRODUCT_NAME = Kairos;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		FEB8EF39BD406A94A96E2CC8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ardenbuilder.kairos.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kairos.app/Contents/MacOS/Kairos";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		956BD75DB366E2AA30124BF1 /* Build configuration list for PBXProject "Kairos" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1EF7EF35AE8D5822C8AE3638 /* Debug */,
+				AB30A4EC7024B26309D398B8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A97728D97B64E609D4E994EF /* Build configuration list for PBXNativeTarget "KairosTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FEB8EF39BD406A94A96E2CC8 /* Debug */,
+				5973F220C1CFC68498ED2DEF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C0071BF05744CF0FC596843C /* Build configuration list for PBXNativeTarget "Kairos" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C03D906342ABE2FAF9A1971C /* Debug */,
+				210D07AB961F41D3019ECB50 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E64FEF4991E8210A9E26C0F7 /* Project object */;
+}

@@ -1,0 +1,52 @@
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode & Swift build artifacts
+build/
+DerivedData/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcarchive
+*.xcresult
+*.app
+*.dmg
+*.pkg
+*.zip
+
+# Code signing, certificates & local secrets
+*.p12
+*.cer
+*.crt
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+AuthKey_*.p8
+ExportOptions.plist
+notary*.json
+.env
+.env.*
+*.xcconfig.local
+Config.local.xcconfig
+
+# Editors & local tooling
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.cursor/
+.claude/
+.codex/
+.agent/
