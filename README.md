@@ -58,9 +58,9 @@ Built entirely with native **Swift**, **AppKit**, and **Metal** (zero third-part
 
 ## Download & Install
 
-Download the latest prebuilt Universal macOS installer (`.dmg` or `.zip`) from [**GitHub Releases**](https://github.com/JohnVIP/Kairos/releases/latest):
+Download the prebuilt macOS installer matching your Mac's architecture (`arm64` for Apple silicon, `x86_64` for Intel) from [**GitHub Releases**](https://github.com/JohnVIP/Kairos/releases/latest):
 
-1. Open `Kairos-<version>-macOS.dmg` and drag **Kairos.app** into **Applications**.
+1. Open `Kairos-<version>-macos-arm64.dmg` (Apple silicon) or `Kairos-<version>-macos-x86_64.dmg` (Intel) and drag **Kairos.app** into **Applications**.
 2. Because open-source builds are currently ad-hoc signed (not notarized with a paid Apple Developer ID), macOS Gatekeeper may warn on first launch. Either **Right-click → Open** in Finder, or run:
    ```bash
    xattr -dr com.apple.quarantine /Applications/Kairos.app

@@ -57,9 +57,9 @@
 
 ## 下载与安装
 
-前往 [**GitHub Releases**](https://github.com/JohnVIP/Kairos/releases/latest) 下载最新的通用架构 macOS 安装包（`.dmg` 或 `.zip`）：
+前往 [**GitHub Releases**](https://github.com/JohnVIP/Kairos/releases/latest) 按你的 Mac 芯片架构下载对应安装包（Apple Silicon 选 `arm64`，Intel 选 `x86_64`，均提供 `.dmg` 与 `.zip`）：
 
-1. 打开 `Kairos-<version>-macOS.dmg`，将 **Kairos.app** 拖入 **Applications（应用程序）** 文件夹。
+1. 打开 `Kairos-<version>-macos-arm64.dmg`（Apple Silicon）或 `Kairos-<version>-macos-x86_64.dmg`（Intel），将 **Kairos.app** 拖入 **Applications（应用程序）** 文件夹。
 2. 由于当前开源发行包采用本地 ad-hoc 签名（暂未接入 Apple Developer ID 公证），首次打开若遇到 macOS 提示“无法验证开发者”，可在访达中**右键应用 → 打开**，或在终端执行一次：
    ```bash
    xattr -dr com.apple.quarantine /Applications/Kairos.app

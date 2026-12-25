@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Daily AI release highlights from official PyTorch, Hugging Face Transformers, and vLLM GitHub Releases.
 - macOS App Sandbox, Hardened Runtime, `PrivacyInfo.xcprivacy`, single-instance guard, and feed retry/exponential backoff.
 - Preferences window, paper themes (Ivory / Graphite / Forest holiday paper), size presets, physical display mm calibration, Reduce Motion support, and VoiceOver custom actions.
-- Universal macOS `.dmg` and `.zip` packaging with `SHA256SUMS.txt` (`scripts/package.sh`).
+- Separate macOS `arm64` (Apple silicon) and `x86_64` (Intel) `.dmg` and `.zip` packaging with `SHA256SUMS.txt` (`scripts/package.sh`).
 
 ### Fixed
 - Sized and scrolled `DetailPanel` from the top on first open.
