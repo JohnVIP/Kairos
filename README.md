@@ -4,11 +4,11 @@
   <p><strong>A tactile A6 paper desk calendar for macOS with Metal page-turn physics, Chinese lunar &amp; 24 solar terms, live weather, and daily AI release highlights.</strong></p>
 
   <p>
+    <a href="https://github.com/JohnVIP/Kairos/releases/latest"><img src="https://img.shields.io/github/v/release/JohnVIP/Kairos?color=4d6c57&label=Release" alt="Latest Release" /></a>
     <a href="https://github.com/JohnVIP/Kairos/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-345c48.svg" alt="License: MIT" /></a>
     <img src="https://img.shields.io/badge/Platform-macOS%2014%2B-000000.svg?logo=apple&logoColor=white" alt="Platform: macOS 14+" />
     <img src="https://img.shields.io/badge/Swift-5-F05138.svg?logo=swift&logoColor=white" alt="Swift 5" />
     <img src="https://img.shields.io/badge/Renderer-Metal-2b5b84.svg" alt="Renderer: Metal" />
-    <img src="https://img.shields.io/badge/Version-0.4.7-4d6c57.svg" alt="Version 0.4.7" />
   </p>
 
   <p>
@@ -56,7 +56,17 @@ Built entirely with native **Swift**, **AppKit**, and **Metal** (zero third-part
 - **Xcode 15+** (macOS 26 SDK recommended for the latest MapKit reverse-geocoding API; falls back cleanly on older OS versions)
 - **[XcodeGen](https://github.com/yonaskolb/XcodeGen)** (optional, only required if you edit `project.yml`)
 
-## Quick Start
+## Download & Install
+
+Download the latest prebuilt Universal macOS installer (`.dmg` or `.zip`) from [**GitHub Releases**](https://github.com/JohnVIP/Kairos/releases/latest):
+
+1. Open `Kairos-<version>-macOS.dmg` and drag **Kairos.app** into **Applications**.
+2. Because open-source builds are currently ad-hoc signed (not notarized with a paid Apple Developer ID), macOS Gatekeeper may warn on first launch. Either **Right-click → Open** in Finder, or run:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Kairos.app
+   ```
+
+## Quick Start (Build from Source)
 
 ### 1. Clone the repository
 

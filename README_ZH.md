@@ -4,11 +4,11 @@
   <p><strong>macOS 仿真 A6 纸质桌面台历：Metal 物理翻页、农历与二十四节气、当地实时天气，以及每日 AI 开源发行亮点。</strong></p>
 
   <p>
+    <a href="https://github.com/JohnVIP/Kairos/releases/latest"><img src="https://img.shields.io/github/v/release/JohnVIP/Kairos?color=4d6c57&label=Release" alt="Latest Release" /></a>
     <a href="https://github.com/JohnVIP/Kairos/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-345c48.svg" alt="License: MIT" /></a>
     <img src="https://img.shields.io/badge/Platform-macOS%2014%2B-000000.svg?logo=apple&logoColor=white" alt="Platform: macOS 14+" />
     <img src="https://img.shields.io/badge/Swift-5-F05138.svg?logo=swift&logoColor=white" alt="Swift 5" />
     <img src="https://img.shields.io/badge/Renderer-Metal-2b5b84.svg" alt="Renderer: Metal" />
-    <img src="https://img.shields.io/badge/Version-0.4.7-4d6c57.svg" alt="Version 0.4.7" />
   </p>
 
   <p>
@@ -55,7 +55,17 @@
 - **Xcode 15+**
 - **[XcodeGen](https://github.com/yonaskolb/XcodeGen)**（仅在修改 `project.yml` 后重新生成工程时需要）
 
-## 快速开始
+## 下载与安装
+
+前往 [**GitHub Releases**](https://github.com/JohnVIP/Kairos/releases/latest) 下载最新的通用架构 macOS 安装包（`.dmg` 或 `.zip`）：
+
+1. 打开 `Kairos-<version>-macOS.dmg`，将 **Kairos.app** 拖入 **Applications（应用程序）** 文件夹。
+2. 由于当前开源发行包采用本地 ad-hoc 签名（暂未接入 Apple Developer ID 公证），首次打开若遇到 macOS 提示“无法验证开发者”，可在访达中**右键应用 → 打开**，或在终端执行一次：
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Kairos.app
+   ```
+
+## 快速开始（从源码构建）
 
 ### 1. 克隆仓库
 
