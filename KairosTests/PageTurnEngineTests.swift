@@ -204,6 +204,35 @@ final class PageTurnEngineTests: XCTestCase {
         let window = CalendarLayout.windowSize(for: .medium, on: screen)
         XCTAssertLessThanOrEqual(window.height, screen.visibleFrame.height * 0.80 + 1)
     }
+
+    func testFlipFrameMetricsPercentileAndReverseCancelKeepsViewingDay() {
+        var metrics = FlipFrameMetrics()
+        for ms in [2.1, 2.4, 2.8, 3.0, 3.2, 3.5, 4.0, 4.1, 5.0, 6.2] {
+            metrics.record(drawMs: ms, intervalMs: 8.33)
+        }
+        XCTAssertEqual(metrics.medianDrawMs, 3.5, accuracy: 0.5)
+        XCTAssertLessThan(metrics.p95DrawMs, 8.33)
+        XCTAssertEqual(metrics.medianIntervalMs, 8.33, accuracy: 0.01)
+
+        // Prewarm + reverse cancel must leave viewingDay unchanged and flipView hidden.
+        let initial = CivilDate(year: 2026, month: 12, day: 25)
+        let scene = CalendarSceneView(store: CalendarStore(clock: FixedClock(now: initial.noonDate(), calendar: .kairos)))
+        scene.prewarmNow()
+        let gestureID = UUID()
+        let adapter = GestureAdapter()
+        scene.gestureAdapterDidBegin(adapter, gestureID: gestureID, direction: .next)
+        scene.gestureAdapterDidUpdate(adapter, progress: 0.25)
+        scene.gestureAdapterDidEnd(adapter, gestureID: gestureID, commit: false)
+        let idle = expectation(description: "Reverse cancel returned cleanly")
+        if scene.engine.isIdle {
+            idle.fulfill()
+        } else {
+            scene.onTurnIdle = { idle.fulfill() }
+        }
+        wait(for: [idle], timeout: 2)
+        XCTAssertEqual(scene.store.viewingDay, initial)
+        XCTAssertTrue(scene.isFlipViewHidden)
+    }
 }
 
 

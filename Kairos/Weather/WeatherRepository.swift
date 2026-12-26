@@ -8,6 +8,10 @@ final class WeatherRepository {
     static let shared = WeatherRepository()
 
     private let session: URLSession
+    private let settings: SettingsStore
+    private var requestTask: Task<Void, Never>?
+    private var mode: WeatherMode?
+    private var preferredLocation: WeatherLocation?
     private let lock = NSLock()
     private let cacheURL: URL
     private let useCoreLocation: Bool
@@ -23,7 +27,11 @@ final class WeatherRepository {
     private var timeZoneID = TimeZone.current.identifier
     var onChange: (() -> Void)?
 
-    init(cacheURL: URL? = nil, session: URLSession = .shared, useCoreLocation: Bool = true) {
+    init(cacheURL: URL? = nil, session: URLSession = .shared, useCoreLocation: Bool = true,
+         settings: SettingsStore = .shared) {
+        self.settings = settings
+        self.mode = settings.weatherMode
+        self.preferredLocation = settings.weatherMode == .manual ? settings.weatherLocation : nil
         self.session = session
         self.useCoreLocation = useCoreLocation
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -34,33 +42,60 @@ final class WeatherRepository {
         if useCoreLocation {
             Task { @MainActor [weak self] in
                 CoreLocationProvider.shared.onAuthorizationGranted = { [weak self] in
-                    guard let self, SettingsStore.shared.weatherLocation == nil else { return }
+                    guard let self, self.settings.weatherMode == .automatic else { return }
                     self.refresh(force: true)
                 }
             }
         }
     }
 
+    var nextRetryDate: Date? {
+        let now = Date()
+        return lock.withLock {
+            let next = max(retryAfter ?? .distantPast, lastAttempt?.addingTimeInterval(5) ?? .distantPast)
+            return next > now ? next : nil
+        }
+    }
+
+    var updateStatus: String? {
+        let now = Date()
+        return lock.withLock {
+            FeedBackoff.updateStatus(
+                lastSuccess: lastSuccess,
+                retryAt: max(retryAfter ?? .distantPast, lastAttempt?.addingTimeInterval(5) ?? .distantPast),
+                now: now
+            )
+        }
+    }
+
+    var isRefreshing: Bool { lock.withLock { requestID != nil } }
+
     var activeLocation: WeatherLocation? {
         lock.withLock {
-            SettingsStore.shared.weatherLocation ?? location
+            synchronizeLocationLocked()
+            guard mode != .hidden, mode != nil else { return nil }
+            return preferredLocation ?? location
         }
     }
 
     func state(for day: CivilDate, today: CivilDate) -> WeatherDisplayState {
-        let (weather, resolvedLocation, checked, failed, inFlight) = lock.withLock {
-            resetForTimeZoneIfNeeded(TimeZone.current.identifier)
-            let loc = SettingsStore.shared.weatherLocation ?? location
-            return (days[day.description], loc, lastSuccess, lastFailure != nil, requestID != nil)
-        }
-        if let weather, let resolvedLocation {
-            let isLive = day == today && weather.currentTempC != nil
-            return .available(weather, location: resolvedLocation, isLiveToday: isLive, offline: failed)
+        if settings.weatherMode == .hidden { return .hidden }
+        if settings.weatherMode == nil || (settings.weatherMode == .manual && settings.weatherLocation == nil) {
+            return .needsSetup
         }
         let delta = today.days(until: day)
-        // Open-Meteo window covers 31 past days through 15 forecast days.
-        if delta < -31 || delta > 15 {
-            return .outOfRange
+        guard (-31...15).contains(delta) else { return .outOfRange }
+        let (weather, resolvedLocation, checked, failed, inFlight) = lock.withLock {
+            resetForTimeZoneIfNeeded(TimeZone.current.identifier)
+            synchronizeLocationLocked()
+            let loc = preferredLocation ?? location
+            return (loc == location ? days[day.description] : nil, loc, lastSuccess, lastFailure != nil, requestID != nil)
+        }
+        if let weather, let resolvedLocation {
+            let age = Date().timeIntervalSince(weather.updatedAt)
+            let stale = failed || !(0..<3600).contains(age)
+            let isLive = day == today && weather.currentTempC != nil && !stale
+            return .available(weather, location: resolvedLocation, isLiveToday: isLive, offline: stale)
         }
         if checked == nil && (inFlight || !failed) {
             return .loading
@@ -73,15 +108,15 @@ final class WeatherRepository {
 
     func refresh(force: Bool = false, calendar: Calendar = .kairos) {
         let now = Date()
-        let preferredLocation = SettingsStore.shared.weatherLocation
-        let token: UUID? = lock.withLock {
+        let pending: (UUID, WeatherLocation?)? = lock.withLock {
             resetForTimeZoneIfNeeded(calendar.timeZone.identifier)
-            guard requestID == nil else { return nil }
+            synchronizeLocationLocked()
+            guard requestID == nil, mode == .automatic || (mode == .manual && preferredLocation != nil) else { return nil }
+            if let retryAfter, retryAfter > now { return nil }
             if !force {
-                if let retryAfter, retryAfter > now { return nil }
-                if let lastSuccess, now.timeIntervalSince(lastSuccess) < min(1800, SettingsStore.shared.refreshInterval.seconds) {
-                    let cachedMatches = preferredLocation == nil || preferredLocation == location
-                    if cachedMatches, days[CivilDate.today(calendar: calendar, now: now).description] != nil {
+                if let lastSuccess, now.timeIntervalSince(lastSuccess) < 1800 {
+                    if let today = days[CivilDate.today(calendar: calendar, now: now).description],
+                       (0..<3600).contains(now.timeIntervalSince(today.updatedAt)) {
                         return nil
                     }
                 }
@@ -91,46 +126,65 @@ final class WeatherRepository {
             let id = UUID()
             requestID = id
             lastAttempt = now
-            return id
+            return (id, preferredLocation)
         }
-        guard let token else { return }
+        guard let (token, selection) = pending else { return }
 
-        Task.detached { [weak self] in
-            guard let self else { return }
-            let result = await self.performFetch(preferredLocation: preferredLocation, force: force, calendar: calendar)
+        let task = Task.detached { [weak self] in
+            guard let self, !Task.isCancelled else { return }
+            let result = await self.performFetch(preferredLocation: selection, force: force, calendar: calendar)
+            guard !Task.isCancelled else { return }
             self.finish(token: token, calendar: calendar, result: result)
+        }
+        lock.withLock {
+            if requestID == token { requestTask = task }
+            else { task.cancel() }
         }
     }
 
     func setLocation(_ newLocation: WeatherLocation?) {
-        SettingsStore.shared.weatherLocation = newLocation
-        lock.withLock {
-            location = newLocation
-            locationResolvedAt = newLocation == nil ? nil : Date()
-            days.removeAll()
-            lastSuccess = nil
-            lastFailure = nil
-            lastAttempt = nil
-            retryAfter = nil
-            failures = 0
-            requestID = nil
+        configure(newLocation == nil ? .automatic : .manual, location: newLocation)
+    }
+
+    func configure(_ mode: WeatherMode, location: WeatherLocation? = nil) {
+        settings.updatePreferences {
+            settings.weatherMode = mode
+            settings.weatherLocation = mode == .manual ? location : nil
         }
+        lock.withLock { synchronizeLocationLocked(forceReset: true) }
         notify()
         refresh(force: true)
     }
 
+    // Settings notifications are synchronous. Observers can read the repository
+    // before setLocation returns, or settings can change outside this instance.
+    private func synchronizeLocationLocked(forceReset: Bool = false) {
+        let newMode = settings.weatherMode
+        let selected = newMode == .manual ? settings.weatherLocation : nil
+        guard forceReset || selected != preferredLocation || newMode != mode else { return }
+        mode = newMode
+        preferredLocation = selected
+        location = selected
+        locationResolvedAt = nil
+        clearCacheLocked()
+    }
+
     func clearCache() {
-        lock.withLock {
-            days.removeAll()
-            lastSuccess = nil
-            lastFailure = nil
-            lastAttempt = nil
-            retryAfter = nil
-            failures = 0
-            requestID = nil
-            try? FileManager.default.removeItem(at: cacheURL)
-        }
+        lock.withLock { clearCacheLocked() }
         notify()
+    }
+
+    private func clearCacheLocked() {
+        requestTask?.cancel()
+        requestTask = nil
+        days.removeAll()
+        lastSuccess = nil
+        lastFailure = nil
+        lastAttempt = nil
+        retryAfter = nil
+        failures = 0
+        requestID = nil
+        try? FileManager.default.removeItem(at: cacheURL)
     }
 
     func apply(days newDays: [DailyWeather], location newLocation: WeatherLocation, success: Bool, now: Date = Date()) {
@@ -138,9 +192,7 @@ final class WeatherRepository {
             if success {
                 location = newLocation
                 locationResolvedAt = now
-                for item in newDays {
-                    days[item.date] = item
-                }
+                days = Dictionary(newDays.map { ($0.date, $0) }, uniquingKeysWith: { _, latest in latest })
                 lastSuccess = now
                 lastFailure = nil
                 failures = 0
@@ -305,10 +357,17 @@ final class WeatherRepository {
 
             let current: Current?
             let daily: Daily
+            let timezone: String?
         }
 
         let decoded = try JSONDecoder().decode(ForecastResponse.self, from: data)
-        let currentDayPrefix = decoded.current?.time.map { String($0.prefix(10)) }
+        // A delayed forecast response must retain the observation's actual age.
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = decoded.timezone.flatMap { TimeZone(identifier: $0) } ?? .current
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm"
+        let observedAt = decoded.current?.time.flatMap { formatter.date(from: $0) }
+        let currentDayPrefix = observedAt.map { String(formatter.string(from: $0).prefix(10)) }
         var output: [DailyWeather] = []
 
         for index in decoded.daily.time.indices {
@@ -337,7 +396,7 @@ final class WeatherRepository {
                 apparentTempC: isCurrentDay ? decoded.current?.apparentTemperature : nil,
                 humidity: isCurrentDay ? decoded.current?.relativeHumidity2m : nil,
                 windSpeedKmh: isCurrentDay ? decoded.current?.windSpeed10m : nil,
-                updatedAt: now
+                updatedAt: isCurrentDay ? (observedAt ?? now) : now
             ))
         }
         return output
@@ -366,14 +425,17 @@ final class WeatherRepository {
                 resolvedLocation = nil
             }
         }
-        guard let targetLocation = resolvedLocation else {
+        guard !Task.isCancelled, let targetLocation = resolvedLocation else {
             return .failure(retry: nil)
         }
 
+        func coordinate(_ value: Double) -> String {
+            String(format: targetLocation.isAutomatic ? "%.2f" : "%.4f", locale: Locale(identifier: "en_US_POSIX"), value)
+        }
         var components = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
         components.queryItems = [
-            URLQueryItem(name: "latitude", value: String(format: "%.4f", targetLocation.latitude)),
-            URLQueryItem(name: "longitude", value: String(format: "%.4f", targetLocation.longitude)),
+            URLQueryItem(name: "latitude", value: coordinate(targetLocation.latitude)),
+            URLQueryItem(name: "longitude", value: coordinate(targetLocation.longitude)),
             URLQueryItem(name: "current", value: "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m"),
             URLQueryItem(name: "daily", value: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"),
             URLQueryItem(name: "past_days", value: "31"),
@@ -408,15 +470,18 @@ final class WeatherRepository {
             return native
         }
 
+        guard !Task.isCancelled else { return nil }
         if Self.isMainlandChinaTimeZone(timeZone) {
             if let domestic = await fetchDomesticChinaLocation() {
                 return domestic
             }
         }
 
+        guard !Task.isCancelled else { return nil }
         if let geo = await fetchGeoJS(localTimeZone: timeZone) {
             return await localizeLocationName(geo)
         }
+        guard !Task.isCancelled else { return nil }
         if let geo = await fetchIPWhoIs(localTimeZone: timeZone) {
             return await localizeLocationName(geo)
         }
@@ -556,16 +621,16 @@ final class WeatherRepository {
 
     private func finish(token: UUID, calendar: Calendar, result: FetchOutcome) {
         let shouldNotify: Bool = lock.withLock {
+            synchronizeLocationLocked()
             guard requestID == token, timeZoneID == calendar.timeZone.identifier else { return false }
             requestID = nil
+            requestTask = nil
             let now = Date()
             switch result {
             case .success(let resolvedLocation, let newDays):
                 location = resolvedLocation
                 locationResolvedAt = now
-                for item in newDays {
-                    days[item.date] = item
-                }
+                days = Dictionary(newDays.map { ($0.date, $0) }, uniquingKeysWith: { _, latest in latest })
                 lastSuccess = now
                 lastFailure = nil
                 failures = 0
@@ -586,8 +651,11 @@ final class WeatherRepository {
     private func resetForTimeZoneIfNeeded(_ identifier: String) {
         guard timeZoneID != identifier else { return }
         timeZoneID = identifier
+        requestTask?.cancel()
+        requestTask = nil
         days.removeAll()
         locationResolvedAt = nil
+        lastAttempt = nil
         lastSuccess = nil
         lastFailure = nil
         retryAfter = nil
@@ -614,6 +682,10 @@ final class WeatherRepository {
         guard let data = try? Data(contentsOf: cacheURL),
               let envelope = try? JSONDecoder().decode(WeatherCacheEnvelope.self, from: data),
               envelope.timeZoneID == timeZoneID else { return }
+        guard mode == .automatic || preferredLocation != nil else { return }
+        if let manual = preferredLocation {
+            guard envelope.location == manual else { return }
+        } else if !envelope.location.isAutomatic { return }
         location = envelope.location
         locationResolvedAt = envelope.updatedAt
         for day in envelope.days {

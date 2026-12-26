@@ -79,6 +79,7 @@ final class DesktopWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func toggleLock() {
+        scene.movingCalendar = false
         locked.toggle()
         settings.locked = locked
         scene.lockedPosition = locked
@@ -118,12 +119,15 @@ final class DesktopWindowController: NSWindowController, NSWindowDelegate {
         let percent = Int((scale.actual * 100).rounded())
         if calibration == nil {
             if scale.constrained {
-                return "未校准。当前受屏幕限制，缩放 \(percent)% ，不声称厘米尺寸精确。"
+                return "未校准，已按屏幕空间缩放至 \(percent)%。"
             }
-            return "未校准。当前使用 340 pt 作为中号纸宽，不声称厘米尺寸精确。"
+            return "未校准。用直尺测量当前纸宽，即可按实际尺寸显示。"
+        }
+        if scale.constrained, scale.actual > scale.requested {
+            return "已校准。当前按最小可操作尺寸显示，请核对实测纸宽。"
         }
         if scale.constrained {
-            return "已校准。当前受屏幕限制，缩放 \(percent)% 。"
+            return "已校准。当前受屏幕限制，缩放 \(percent)%。"
         }
         return "已校准。中号纸宽按 105 mm 显示。"
     }
@@ -146,7 +150,6 @@ final class DesktopWindowController: NSWindowController, NSWindowDelegate {
 
     func windowDidChangeScreen(_ notification: Notification) {
         guard !applyingFrame else { return }
-        if !scene.isHandlingPointerDrag { scene.interruptTurn() }
         applySize(keepingOrigin: true)
         scene.refreshStatic()
     }
@@ -156,8 +159,9 @@ final class DesktopWindowController: NSWindowController, NSWindowDelegate {
     }
 
     @objc private func screenChanged() {
-        scene.interruptTurn()
+        let previousFrame = window?.frame
         restoreOrPlace()
+        guard window?.frame != previousFrame else { return }
         scene.refreshStatic()
     }
 
@@ -206,10 +210,13 @@ final class DesktopWindowController: NSWindowController, NSWindowDelegate {
         } else {
             origin = CalendarLayout.defaultOrigin(for: windowSize, on: target)
         }
-        applyingFrame = true
-        window.setFrame(NSRect(origin: origin, size: windowSize), display: true)
-        applyingFrame = false
-        scene.fitToWindow()
+        let frame = NSRect(origin: origin, size: windowSize)
+        if window.frame != frame {
+            applyingFrame = true
+            window.setFrame(frame, display: true)
+            applyingFrame = false
+            scene.fitToWindow()
+        }
         savePlacement()
     }
 

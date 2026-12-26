@@ -11,25 +11,35 @@
 		0EDECA9254F403F7C48F2F3B /* NewsFeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE8420E7DC76B0EF9CA3A754 /* NewsFeedTests.swift */; };
 		1552867A8EFB65A652C0FF49 /* CivilDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2242C4A40D35E0DBC536EBB4 /* CivilDate.swift */; };
 		1E496AACE95A6DBAD7AF8E31 /* FeedParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6DA05E160E1B0D5541E25C5 /* FeedParser.swift */; };
+		1E722C681FFA4698B9EE45E0 /* PostOffice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1933B3CD8134ADF25B7316A8 /* PostOffice.swift */; };
 		1FCFD427C5570EF71A3403FE /* CalendarCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 036A5E2BD671F3ADE7D9CFDC /* CalendarCoreTests.swift */; };
+		20CD82731F88DF14743FE0E3 /* TodoPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B1E5B8A08F4B63167ED0E28 /* TodoPanel.swift */; };
 		212A57651A252CF8D08440C6 /* WeatherModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC32B875EDBD189418B7CEC1 /* WeatherModels.swift */; };
+		2E7E92A910E6D461236B4DD2 /* MonthPickerPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 227FD3F8A5E41F0449653E3F /* MonthPickerPanel.swift */; };
 		38BD43A6FB7F60E58AE5460F /* SingleInstance.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAD174C5732651756EF32070 /* SingleInstance.swift */; };
+		38D61903928A4F0081FDC989 /* LetterBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17884C376751A0304B910814 /* LetterBox.swift */; };
 		3EF1A26D9A0B4D1FFD23F5E9 /* PreferencesWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35628D57BDD31DE8CBBDCA86 /* PreferencesWindowController.swift */; };
 		445C7A74301F1A63A544E2F0 /* NewsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78B0C07CF75A16F8A102C25 /* NewsModels.swift */; };
+		479D568886EDEE53676D6FB6 /* TodoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC1CE43E8C73FA6278DCD8C /* TodoTests.swift */; };
 		4D2D2A166C34A39610597BA6 /* PaperTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E7DE27A4033861F891A35D /* PaperTheme.swift */; };
 		4F4C8809DCDA1E974DE27FC9 /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45EC3186D699D6AC21A36809 /* SettingsTests.swift */; };
 		577652BAAA9CD79144949759 /* NewsRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC8902606778DF1A6C9DBEAF /* NewsRepository.swift */; };
 		5A10BD7C215D530D35318700 /* forest.png in Resources */ = {isa = PBXBuildFile; fileRef = 1F10F904D53027439AB71061 /* forest.png */; };
 		6026105C53AA2C61A6256C92 /* PaperPainter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E39BB8BCE5F943653FCFC40C /* PaperPainter.swift */; };
 		61CCC92581CE9712A6B37F01 /* DetailPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C331E2F0005E872AF6203A /* DetailPanel.swift */; };
+		6270955BF16BC54DFBE2EF77 /* SeasonPrintPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC56D1FF770A5A1FEB942AE7 /* SeasonPrintPanel.swift */; };
 		68638E0FCBF0C1F609E3C014 /* ReleasePreflightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E3EF1B2A8CF6C61AB23D2F9 /* ReleasePreflightTests.swift */; };
 		6C3C8F3C2059CEBDA5925075 /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03A19E139192D6C2612D5533 /* CalendarStore.swift */; };
 		732CE2B433112941193EF50A /* LaunchAtLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88906E9302A04F221761B21B /* LaunchAtLogin.swift */; };
 		798159D2398453F1EF867730 /* PaperFlipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59B473C1F3B570F0FA39E68 /* PaperFlipView.swift */; };
+		7D30D730EA345DC45DFC4863 /* DailyNoteCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA70925107842D2EFD7DD07C /* DailyNoteCatalog.swift */; };
+		8110DAAA6BAA85729031520D /* SeasonArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = B199A626524BC1D318A6CC83 /* SeasonArtwork.swift */; };
 		8215292D9F56F5D8FB089DF0 /* DesktopWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 056CDC25A0958FF64C7B2175 /* DesktopWindowController.swift */; };
+		82EAE1D9C8B6F890DBF53359 /* TheatreLandscape.swift in Sources */ = {isa = PBXBuildFile; fileRef = F549BEBDF832EDC005E5C41E /* TheatreLandscape.swift */; };
 		83D3BB422AA9EDCF30F06981 /* PageTurnEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34777D7709B734DFE30FA69D /* PageTurnEngine.swift */; };
 		8700D3A3D3D22052276029B5 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3631AFC820F69AFBEF0E30E1 /* SettingsStore.swift */; };
 		939ED3B90813F98A485F0860 /* GestureAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43CD728B947F5EE340115152 /* GestureAdapter.swift */; };
+		AB756609BE2AEE9FB6DF4CAD /* TodoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE4983B688BAF993F1059B34 /* TodoStore.swift */; };
 		AE8A525B2F8E8CCBCBD63E1D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F697F05F95618155A43C5AD4 /* Assets.xcassets */; };
 		B5AE573C7446DBCB5F1C7399 /* FixtureNews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 007E83FAEBB4EB036D4071A0 /* FixtureNews.swift */; };
 		B965A58867F238F1A2C0284A /* AssetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F9199E011B34CC931061A7 /* AssetStore.swift */; };
@@ -42,11 +52,15 @@
 		D32223D3E212839AEAB162BF /* PageTurnEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97899050F3B3A30D0FC08264 /* PageTurnEngineTests.swift */; };
 		D35162C9F6ACD71D1CCC567C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C12D6F2A6C8784E5FDF98ABB /* PrivacyInfo.xcprivacy */; };
 		D4E6528365E2A01AD3CD5DDF /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01649EDCE47742210F66CC33 /* main.swift */; };
+		DF616AEAAC62855C76363317 /* PlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D0B0BC97CAA772A04A79FDC /* PlayTests.swift */; };
+		E1DCA3273BF47EBA616FE585 /* SeasonPrint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9354E99B972532953D9ED426 /* SeasonPrint.swift */; };
 		E5B29F3EAFB6F8B3987CEB6D /* FeedBackoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = D006BFBF26ADDFBE40268794 /* FeedBackoff.swift */; };
+		E5E31E45C69CE59BC9D96A99 /* PaperTheatre.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC616AAD4C233A027E9C96A7 /* PaperTheatre.swift */; };
 		EB254DEDC1748811DC0DC1FC /* CalendarSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 780B4D92381E668D0226CD0B /* CalendarSceneView.swift */; };
 		EC72B7D88EB5D48863520737 /* LunarCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7B35449A0654244DDBDFDB8 /* LunarCalendar.swift */; };
 		EFA1AD9BE585A8E092F0FAD7 /* DesignMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F71DB2FAC94CEEAE0F3FAFE7 /* DesignMetrics.swift */; };
 		F7044EFE9164CEB93B47A964 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67E9861C446DE1A861782416 /* AppDelegate.swift */; };
+		FAB884650A91362E686CD4DE /* SeasonPrintTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE08C3DE92C2E998C26D1BC7 /* SeasonPrintTests.swift */; };
 		FC368D5FB94049BB4E7B7102 /* SourceCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B127336BF1CBA233B9C264D /* SourceCatalog.swift */; };
 		FC5FDAA9AAE08C1375DFEA7A /* PageGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABBF5CCE611ADC8F3B6034BC /* PageGeometry.swift */; };
 /* End PBXBuildFile section */
@@ -69,8 +83,11 @@
 		056CDC25A0958FF64C7B2175 /* DesktopWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopWindowController.swift; sourceTree = "<group>"; };
 		0E3EF1B2A8CF6C61AB23D2F9 /* ReleasePreflightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleasePreflightTests.swift; sourceTree = "<group>"; };
 		1555DBEEDE25EEF597FD23CC /* graphite.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = graphite.png; sourceTree = "<group>"; };
+		17884C376751A0304B910814 /* LetterBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterBox.swift; sourceTree = "<group>"; };
+		1933B3CD8134ADF25B7316A8 /* PostOffice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostOffice.swift; sourceTree = "<group>"; };
 		1F10F904D53027439AB71061 /* forest.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = forest.png; sourceTree = "<group>"; };
 		2242C4A40D35E0DBC536EBB4 /* CivilDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CivilDate.swift; sourceTree = "<group>"; };
+		227FD3F8A5E41F0449653E3F /* MonthPickerPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthPickerPanel.swift; sourceTree = "<group>"; };
 		31FF9CEBF90D4324553D6CF1 /* HardeningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardeningTests.swift; sourceTree = "<group>"; };
 		34777D7709B734DFE30FA69D /* PageTurnEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTurnEngine.swift; sourceTree = "<group>"; };
 		35628D57BDD31DE8CBBDCA86 /* PreferencesWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesWindowController.swift; sourceTree = "<group>"; };
@@ -80,19 +97,29 @@
 		43CD728B947F5EE340115152 /* GestureAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureAdapter.swift; sourceTree = "<group>"; };
 		45EC3186D699D6AC21A36809 /* SettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
 		4D2465E4BB7D301FB75862B3 /* KairosTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KairosTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5D0B0BC97CAA772A04A79FDC /* PlayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayTests.swift; sourceTree = "<group>"; };
 		67C9E92294CB441275D633EE /* WeatherRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherRepository.swift; sourceTree = "<group>"; };
 		67E9861C446DE1A861782416 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		69E7DE27A4033861F891A35D /* PaperTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperTheme.swift; sourceTree = "<group>"; };
+		6B1E5B8A08F4B63167ED0E28 /* TodoPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoPanel.swift; sourceTree = "<group>"; };
 		6D48F84BECE6170806CAC3F8 /* LunarWeatherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunarWeatherTests.swift; sourceTree = "<group>"; };
 		780B4D92381E668D0226CD0B /* CalendarSceneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSceneView.swift; sourceTree = "<group>"; };
 		7B127336BF1CBA233B9C264D /* SourceCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceCatalog.swift; sourceTree = "<group>"; };
 		83F9199E011B34CC931061A7 /* AssetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetStore.swift; sourceTree = "<group>"; };
 		88906E9302A04F221761B21B /* LaunchAtLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLogin.swift; sourceTree = "<group>"; };
+		9354E99B972532953D9ED426 /* SeasonPrint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonPrint.swift; sourceTree = "<group>"; };
 		97899050F3B3A30D0FC08264 /* PageTurnEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTurnEngineTests.swift; sourceTree = "<group>"; };
+		9DC1CE43E8C73FA6278DCD8C /* TodoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoTests.swift; sourceTree = "<group>"; };
 		A0C331E2F0005E872AF6203A /* DetailPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailPanel.swift; sourceTree = "<group>"; };
 		ABBF5CCE611ADC8F3B6034BC /* PageGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageGeometry.swift; sourceTree = "<group>"; };
+		AC56D1FF770A5A1FEB942AE7 /* SeasonPrintPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonPrintPanel.swift; sourceTree = "<group>"; };
+		B199A626524BC1D318A6CC83 /* SeasonArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonArtwork.swift; sourceTree = "<group>"; };
+		BC616AAD4C233A027E9C96A7 /* PaperTheatre.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperTheatre.swift; sourceTree = "<group>"; };
+		BE08C3DE92C2E998C26D1BC7 /* SeasonPrintTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonPrintTests.swift; sourceTree = "<group>"; };
 		C12D6F2A6C8784E5FDF98ABB /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C78B0C07CF75A16F8A102C25 /* NewsModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsModels.swift; sourceTree = "<group>"; };
+		CA70925107842D2EFD7DD07C /* DailyNoteCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyNoteCatalog.swift; sourceTree = "<group>"; };
+		CE4983B688BAF993F1059B34 /* TodoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoStore.swift; sourceTree = "<group>"; };
 		D006BFBF26ADDFBE40268794 /* FeedBackoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedBackoff.swift; sourceTree = "<group>"; };
 		D6DA05E160E1B0D5541E25C5 /* FeedParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedParser.swift; sourceTree = "<group>"; };
 		DAD174C5732651756EF32070 /* SingleInstance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingleInstance.swift; sourceTree = "<group>"; };
@@ -102,6 +129,7 @@
 		E43372EFD253509C9CD5A7F7 /* Kairos.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kairos.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E84B11C5FB1FE6BBCF1016C4 /* ivory.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ivory.png; sourceTree = "<group>"; };
 		EE8420E7DC76B0EF9CA3A754 /* NewsFeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsFeedTests.swift; sourceTree = "<group>"; };
+		F549BEBDF832EDC005E5C41E /* TheatreLandscape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TheatreLandscape.swift; sourceTree = "<group>"; };
 		F59B473C1F3B570F0FA39E68 /* PaperFlipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperFlipView.swift; sourceTree = "<group>"; };
 		F697F05F95618155A43C5AD4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F71DB2FAC94CEEAE0F3FAFE7 /* DesignMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignMetrics.swift; sourceTree = "<group>"; };
@@ -142,10 +170,26 @@
 				780B4D92381E668D0226CD0B /* CalendarSceneView.swift */,
 				F71DB2FAC94CEEAE0F3FAFE7 /* DesignMetrics.swift */,
 				A0C331E2F0005E872AF6203A /* DetailPanel.swift */,
+				227FD3F8A5E41F0449653E3F /* MonthPickerPanel.swift */,
 				E39BB8BCE5F943653FCFC40C /* PaperPainter.swift */,
+				BC616AAD4C233A027E9C96A7 /* PaperTheatre.swift */,
 				69E7DE27A4033861F891A35D /* PaperTheme.swift */,
+				1933B3CD8134ADF25B7316A8 /* PostOffice.swift */,
+				B199A626524BC1D318A6CC83 /* SeasonArtwork.swift */,
+				AC56D1FF770A5A1FEB942AE7 /* SeasonPrintPanel.swift */,
+				F549BEBDF832EDC005E5C41E /* TheatreLandscape.swift */,
+				6B1E5B8A08F4B63167ED0E28 /* TodoPanel.swift */,
 			);
 			path = UI;
+			sourceTree = "<group>";
+		};
+		4550A5E894A5379F57B4C91F /* Todos */ = {
+			isa = PBXGroup;
+			children = (
+				CA70925107842D2EFD7DD07C /* DailyNoteCatalog.swift */,
+				CE4983B688BAF993F1059B34 /* TodoStore.swift */,
+			);
+			path = Todos;
 			sourceTree = "<group>";
 		};
 		466C0827FE2E3C9E7DB63934 /* News */ = {
@@ -218,8 +262,11 @@
 				6D48F84BECE6170806CAC3F8 /* LunarWeatherTests.swift */,
 				EE8420E7DC76B0EF9CA3A754 /* NewsFeedTests.swift */,
 				97899050F3B3A30D0FC08264 /* PageTurnEngineTests.swift */,
+				5D0B0BC97CAA772A04A79FDC /* PlayTests.swift */,
 				0E3EF1B2A8CF6C61AB23D2F9 /* ReleasePreflightTests.swift */,
+				BE08C3DE92C2E998C26D1BC7 /* SeasonPrintTests.swift */,
 				45EC3186D699D6AC21A36809 /* SettingsTests.swift */,
+				9DC1CE43E8C73FA6278DCD8C /* TodoTests.swift */,
 			);
 			path = KairosTests;
 			sourceTree = "<group>";
@@ -229,7 +276,9 @@
 			children = (
 				03A19E139192D6C2612D5533 /* CalendarStore.swift */,
 				2242C4A40D35E0DBC536EBB4 /* CivilDate.swift */,
+				17884C376751A0304B910814 /* LetterBox.swift */,
 				F7B35449A0654244DDBDFDB8 /* LunarCalendar.swift */,
+				9354E99B972532953D9ED426 /* SeasonPrint.swift */,
 			);
 			path = CalendarCore;
 			sourceTree = "<group>";
@@ -257,6 +306,7 @@
 				9C527A171B11FBC81E1577EB /* Renderer */,
 				561D69E0F69C3C76BCD203B1 /* Resources */,
 				70A6E1632EFF669D2BCDD0FB /* Settings */,
+				4550A5E894A5379F57B4C91F /* Todos */,
 				261CDA6575F1B09D8DBCCFD3 /* UI */,
 				7B549CDBBA9932079F6249FA /* Weather */,
 			);
@@ -367,6 +417,7 @@
 				EB254DEDC1748811DC0DC1FC /* CalendarSceneView.swift in Sources */,
 				6C3C8F3C2059CEBDA5925075 /* CalendarStore.swift in Sources */,
 				1552867A8EFB65A652C0FF49 /* CivilDate.swift in Sources */,
+				7D30D730EA345DC45DFC4863 /* DailyNoteCatalog.swift in Sources */,
 				EFA1AD9BE585A8E092F0FAD7 /* DesignMetrics.swift in Sources */,
 				8215292D9F56F5D8FB089DF0 /* DesktopWindowController.swift in Sources */,
 				61CCC92581CE9712A6B37F01 /* DetailPanel.swift in Sources */,
@@ -375,19 +426,29 @@
 				B5AE573C7446DBCB5F1C7399 /* FixtureNews.swift in Sources */,
 				939ED3B90813F98A485F0860 /* GestureAdapter.swift in Sources */,
 				732CE2B433112941193EF50A /* LaunchAtLogin.swift in Sources */,
+				38D61903928A4F0081FDC989 /* LetterBox.swift in Sources */,
 				CEDF1E0C568CD1354D639775 /* LocationResolver.swift in Sources */,
 				EC72B7D88EB5D48863520737 /* LunarCalendar.swift in Sources */,
+				2E7E92A910E6D461236B4DD2 /* MonthPickerPanel.swift in Sources */,
 				445C7A74301F1A63A544E2F0 /* NewsModels.swift in Sources */,
 				577652BAAA9CD79144949759 /* NewsRepository.swift in Sources */,
 				FC5FDAA9AAE08C1375DFEA7A /* PageGeometry.swift in Sources */,
 				83D3BB422AA9EDCF30F06981 /* PageTurnEngine.swift in Sources */,
 				798159D2398453F1EF867730 /* PaperFlipView.swift in Sources */,
 				6026105C53AA2C61A6256C92 /* PaperPainter.swift in Sources */,
+				E5E31E45C69CE59BC9D96A99 /* PaperTheatre.swift in Sources */,
 				4D2D2A166C34A39610597BA6 /* PaperTheme.swift in Sources */,
+				1E722C681FFA4698B9EE45E0 /* PostOffice.swift in Sources */,
 				3EF1A26D9A0B4D1FFD23F5E9 /* PreferencesWindowController.swift in Sources */,
+				8110DAAA6BAA85729031520D /* SeasonArtwork.swift in Sources */,
+				E1DCA3273BF47EBA616FE585 /* SeasonPrint.swift in Sources */,
+				6270955BF16BC54DFBE2EF77 /* SeasonPrintPanel.swift in Sources */,
 				8700D3A3D3D22052276029B5 /* SettingsStore.swift in Sources */,
 				38BD43A6FB7F60E58AE5460F /* SingleInstance.swift in Sources */,
 				FC368D5FB94049BB4E7B7102 /* SourceCatalog.swift in Sources */,
+				82EAE1D9C8B6F890DBF53359 /* TheatreLandscape.swift in Sources */,
+				20CD82731F88DF14743FE0E3 /* TodoPanel.swift in Sources */,
+				AB756609BE2AEE9FB6DF4CAD /* TodoStore.swift in Sources */,
 				212A57651A252CF8D08440C6 /* WeatherModels.swift in Sources */,
 				02A7DA40D92E0D14486C451C /* WeatherRepository.swift in Sources */,
 				D4E6528365E2A01AD3CD5DDF /* main.swift in Sources */,
@@ -403,8 +464,11 @@
 				C4CFD47E46D4AE7EA7BE3A70 /* LunarWeatherTests.swift in Sources */,
 				0EDECA9254F403F7C48F2F3B /* NewsFeedTests.swift in Sources */,
 				D32223D3E212839AEAB162BF /* PageTurnEngineTests.swift in Sources */,
+				DF616AEAAC62855C76363317 /* PlayTests.swift in Sources */,
 				68638E0FCBF0C1F609E3C014 /* ReleasePreflightTests.swift in Sources */,
+				FAB884650A91362E686CD4DE /* SeasonPrintTests.swift in Sources */,
 				4F4C8809DCDA1E974DE27FC9 /* SettingsTests.swift in Sources */,
+				479D568886EDEE53676D6FB6 /* TodoTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

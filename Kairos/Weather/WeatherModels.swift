@@ -130,6 +130,8 @@ struct DailyWeather: Equatable, Codable {
 
 enum WeatherDisplayState: Equatable {
     case available(DailyWeather, location: WeatherLocation, isLiveToday: Bool, offline: Bool)
+    case needsSetup
+    case hidden
     case loading
     case outOfRange
     case unavailable

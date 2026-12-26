@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.4.7</string>
+	<string>0.6.1</string>
 	<key>CFBundleVersion</key>
-	<string>11</string>
+	<string>16</string>
 	<key>LSMultipleInstancesProhibited</key>
 	<true/>
 	<key>LSApplicationCategoryType</key>
@@ -27,7 +27,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>NSLocationUsageDescription</key>
-	<string>知时使用你的大致位置来自动获取所在城市的每日天气，位置信息仅用于本地查询天气。</string>
+	<string>知时会向 Open-Meteo 发送大致坐标来查询天气。若未授权，将尝试根据 IP 估算城市。你也可以在偏好设置中手动选择城市。</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 知时 (Kairos). MIT License.</string>
 	<key>NSHighResolutionCapable</key>

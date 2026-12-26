@@ -53,6 +53,16 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(CalendarLayout.paperWidthPoints(windowWidth: larger.width), 420, accuracy: 0.01)
     }
 
+    func testUnusuallySmallCalibrationKeepsDetailsReachable() {
+        let calibration = DisplayCalibration(pointsPerMillimeter: 0.34)
+        for size in CalendarSize.allCases {
+            let window = CalendarLayout.windowSize(for: size, on: nil, calibration: calibration)
+            XCTAssertGreaterThanOrEqual(window.width, 224)
+            XCTAssertTrue(CalendarLayout.appliedScale(for: size, on: nil, calibration: calibration).constrained)
+        }
+        XCTAssertFalse(CalendarLayout.appliedScale(for: .small, on: nil).constrained)
+    }
+
     func testCompactPanelCanAlignWithVisibleScreenTop() {
         let screen = NSRect(x: -1600, y: 40, width: 1600, height: 850)
         let panel = CalendarLayout.baseScene

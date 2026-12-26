@@ -228,6 +228,8 @@ final class NewsFeedTests: XCTestCase {
         guard case .event(let primary, let secondary, _) = repo.state(for: releaseDay, today: today) else {
             return XCTFail("Expected one AI event")
         }
+        XCTAssertEqual(repo.refreshSummary, "部分 AI 来源未更新")
+        XCTAssertFalse(repo.isRefreshing)
         XCTAssertEqual(primary.title, "Transformers 5.0.0 正式发布")
         XCTAssertTrue(secondary.isEmpty)
         session.invalidateAndCancel()
@@ -268,8 +270,53 @@ final class NewsFeedTests: XCTestCase {
         let day = CivilDate(year: 2026, month: 12, day: 25)
         repo.apply(pages: [DailyPage(date: "2026-12-24", primary: nil, secondary: [], checkedAt: Date(), failed: false)], success: true)
         let card = repo.card(for: day, today: day)
-        XCTAssertEqual(card.title, "今天暂无符合条件的 AI 事件")
+        XCTAssertEqual(card.title, "今日暂无重要正式发行")
+        XCTAssertEqual(repo.refreshSummary, "AI 事件已核对")
+        XCTAssertFalse(repo.isRefreshing)
         XCTAssertEqual(card.tag, "AI")
+    }
+
+    func testPartialOutageReportsLastSuccessAndRetryTimeWithoutDuplicateRequests() {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MultiSourceURLProtocol.self]
+        let session = URLSession(configuration: config)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("kairos-partial-retry-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let repo = NewsRepository(cacheURL: url, session: session)
+
+        let refreshed = expectation(description: "Partial AI outage completed")
+        repo.onChange = { refreshed.fulfill() }
+        repo.refresh()
+        wait(for: [refreshed], timeout: 5)
+        repo.onChange = nil
+
+        XCTAssertNotNil(repo.nextRetryDate)
+        XCTAssertNotNil(repo.partialRetryDate)
+        let status = repo.updateStatus ?? ""
+        XCTAssertTrue(status.contains("上次成功"))
+        XCTAssertTrue(status.contains("可再次刷新") || status.contains("部分来源可重试"))
+
+        // During cooldown/backoff waiting window, forced refresh must not start duplicate requests.
+        repo.refresh(force: true)
+        XCTAssertFalse(repo.isRefreshing)
+        session.invalidateAndCancel()
+    }
+
+    func testFeedBackoffStatusFormattingForCooldownAndPartialRetry() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let success = now.addingTimeInterval(-300)
+        let fullStatus = FeedBackoff.updateStatus(lastSuccess: success, retryAt: now.addingTimeInterval(45), now: now)
+        XCTAssertTrue(fullStatus?.contains("上次成功 · ") == true)
+        XCTAssertTrue(fullStatus?.contains("可再次刷新 · ") == true)
+
+        let partialStatus = FeedBackoff.updateStatus(
+            lastSuccess: success,
+            retryAt: now.addingTimeInterval(-10),
+            partialRetryAt: now.addingTimeInterval(180),
+            now: now
+        )
+        XCTAssertTrue(partialStatus?.contains("上次成功 · ") == true)
+        XCTAssertTrue(partialStatus?.contains("部分来源可重试 · ") == true)
     }
 }
 

@@ -1,14 +1,61 @@
 import AppKit
 
 final class CalendarSceneView: NSView, GestureAdapterDelegate {
+    enum FocusTarget: Equatable {
+        case monthButton
+        case playButton
+        case todayButton
+        case almanacWeather
+        case aiCard
+    }
+
+    enum HoverTarget: Equatable {
+        case monthButton
+        case playButton
+        case todayButton
+        case almanacWeather
+        case aiCard
+        case replayButton
+        case binding
+    }
+
     let store: CalendarStore
     let engine: PageTurnEngine
     private let gestures = GestureAdapter()
     private var lastLook: PaperLook?
+    private var replayTimer: Timer?
+    private var replayFrames = [PaperTheatre]()
+    private var replayLink: CADisplayLink?
+    private var replayStart: CFTimeInterval = 0
+    private var timeline: StoryTimeline?
+    var isReplaying: Bool { timeline != nil }
     private var settleTimeout: DispatchWorkItem?
     private var sceneImage: NSImage?
     private let flipView = PaperFlipView()
     private let detail = DetailPanel()
+    private let monthPicker = MonthPickerPanel()
+    private let todoPanel = TodoPanel()
+    private let prints = SeasonPrintPanel()
+    private var hoverTrackingArea: NSTrackingArea?
+    private(set) var focusTarget: FocusTarget? {
+        didSet {
+            if focusTarget != oldValue { needsDisplay = true }
+        }
+    }
+    private(set) var hoverTarget: HoverTarget? {
+        didSet {
+            if hoverTarget != oldValue {
+                updateHoverToolTip()
+                needsDisplay = true
+            }
+        }
+    }
+    private var overlayReturnFocus: FocusTarget?
+    private var accessiblePlay: CalendarActionElement?
+    private var accessibleMonthButton: CalendarActionElement?
+    private var accessibleTodayButton: CalendarActionElement?
+    private var accessibleWeather: CalendarActionElement?
+    private var accessibleAICard: CalendarActionElement?
     private var dragStart: CGPoint?
     private var windowDragOffset: CGPoint?
     private var dragging = false
@@ -16,9 +63,48 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
     var scaleFactor: CGFloat = 2
     var onTurnIdle: (() -> Void)?
     var onDayChange: ((CivilDate) -> Void)?
-    var lockedPosition = false
-    var movingCalendar = false
+    var lockedPosition = false {
+        didSet { window?.invalidateCursorRects(for: self) }
+    }
+    var movingCalendar = false {
+        didSet {
+            if movingCalendar { hoverTarget = nil }
+            window?.invalidateCursorRects(for: self)
+        }
+    }
     var onMoveWindow: ((NSPoint, NSPoint) -> Void)?
+
+    var flipFrameMetrics: FlipFrameMetrics { flipView.frameMetrics }
+    var isFlipViewHidden: Bool { flipView.isHidden }
+    var isDetailOpen: Bool { !detail.isHidden }
+    var isMonthPickerOpen: Bool { !monthPicker.isHidden }
+    var isTodoPanelOpen: Bool { !todoPanel.isHidden }
+    var isPrintsOpen: Bool { !prints.isHidden }
+    var isOverlayOpen: Bool { isPrintsOpen || !detail.isHidden || !monthPicker.isHidden || !todoPanel.isHidden }
+
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        guard !isOverlayOpen else { return }
+        if movingCalendar {
+            addCursorRect(paperRect, cursor: .openHand)
+            return
+        }
+        if currentLook.theatreEnabled {
+            addCursorRect(paperFrame(for: PaperRegions.replayButton), cursor: .pointingHand)
+        }
+        addCursorRect(paperFrame(for: PaperRegions.playButton), cursor: .pointingHand)
+        addCursorRect(paperFrame(for: PaperRegions.monthButton), cursor: .pointingHand)
+        if store.viewingDay != store.today {
+            addCursorRect(paperFrame(for: PaperRegions.todayButton), cursor: .pointingHand)
+        }
+        addCursorRect(almanacWeatherRect, cursor: .pointingHand)
+        addCursorRect(cardRect, cursor: .pointingHand)
+        if !lockedPosition {
+            for rect in bindingRingRects {
+                addCursorRect(rect, cursor: .openHand)
+            }
+        }
+    }
 
     init(store: CalendarStore) {
         self.store = store
@@ -30,17 +116,57 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         flipView.frame = bounds
         flipView.autoresizingMask = [.width, .height]
         addSubview(flipView)
+
         detail.frame = bounds
         detail.autoresizingMask = [.width, .height]
         detail.translatesAutoresizingMaskIntoConstraints = true
-        detail.onClose = { [weak self] in self?.window?.makeFirstResponder(self) }
+        detail.onClose = { [weak self] in
+            self?.restoreFocusAfterOverlayClose()
+        }
         addSubview(detail)
+
+        monthPicker.frame = bounds
+        monthPicker.autoresizingMask = [.width, .height]
+        monthPicker.translatesAutoresizingMaskIntoConstraints = true
+        monthPicker.onSelectDay = { [weak self] day in
+            guard let self else { return }
+            let restore = self.focusTarget
+            if day != self.store.viewingDay {
+                self.jump(to: day)
+            }
+            if let restore {
+                self.focusTarget = restore
+                if let element = self.accessibilityElement(for: restore) {
+                    NSAccessibility.post(element: element, notification: .focusedUIElementChanged)
+                }
+            }
+        }
+        monthPicker.onOpenGoToDate = {
+            (NSApp.delegate as? AppDelegate)?.goToDate()
+        }
+        monthPicker.onClose = { [weak self] in
+            self?.restoreFocusAfterOverlayClose()
+        }
+        addSubview(monthPicker)
+
+        todoPanel.frame = bounds
+        todoPanel.autoresizingMask = [.width, .height]
+        todoPanel.translatesAutoresizingMaskIntoConstraints = true
+        todoPanel.onClose = { [weak self] in
+            self?.restoreFocusAfterOverlayClose()
+        }
+        addSubview(todoPanel)
+
+        prints.frame = bounds
+        prints.onClose = { [weak self] in self?.restoreFocusAfterOverlayClose() }
+        detail.onOpenPrints = { [weak self] in self?.openPrints() }
+        addSubview(prints)
+
         refreshStatic()
-        prewarm()
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
-        updateAccessibility()
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged), name: .kairosSettingsDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(todosChanged), name: .kairosTodosDidChange, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(settingsChanged), name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
     }
 
@@ -49,34 +175,62 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
 
+    private func restoreFocusAfterOverlayClose() {
+        window?.makeFirstResponder(self)
+        window?.invalidateCursorRects(for: self)
+        let restore = overlayReturnFocus
+        overlayReturnFocus = nil
+        focusTarget = restore
+        if let restore, let element = accessibilityElement(for: restore) {
+            NSAccessibility.post(element: element, notification: .focusedUIElementChanged)
+        } else {
+            NSAccessibility.post(element: self, notification: .focusedUIElementChanged)
+        }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverTrackingArea {
+            removeTrackingArea(hoverTrackingArea)
+        }
+        let area = NSTrackingArea(
+            rect: bounds,
+            options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        hoverTrackingArea = area
+    }
+
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
-        if !detail.isHidden { return super.hitTest(point) }
+        if isOverlayOpen { return super.hitTest(point) }
         return containsInteractivePoint(local) ? self : nil
     }
 
     var isHandlingPointerDrag: Bool { dragging }
-    var isDetailOpen: Bool { !detail.isHidden }
 
     func containsInteractivePoint(_ point: CGPoint) -> Bool {
         let paper = paperRect
-        if isDetailOpen { return paper.contains(point) || detail.containsCard(point) }
+        if isOverlayOpen {
+            return paper.contains(point) || detail.containsCard(point) || monthPicker.containsCard(point) || todoPanel.containsCard(point)
+        }
         let scale = paper.width / DesignMetrics.paperWidth
         let shape = CGPath(roundedRect: paper, cornerWidth: DesignMetrics.paperCorner * scale,
                            cornerHeight: DesignMetrics.paperCorner * scale, transform: nil)
         if shape.contains(point) { return true }
-        return DesignMetrics.ringCenters.contains { center in
-            CGRect(x: paper.minX + (center - 11) * scale, y: paper.minY - 29 * scale,
-                   width: 22 * scale, height: 39 * scale).contains(point)
-        }
+        return bindingRingRects.contains { $0.contains(point) }
     }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        if window == nil { stopReplay() }
         window?.makeFirstResponder(self)
         scaleFactor = window?.backingScaleFactor ?? 2
         fitToWindow()
         refreshStatic()
+        if window != nil { schedulePrewarm() }
     }
 
     override func viewDidChangeBackingProperties() {
@@ -93,8 +247,20 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
     }
 
     @objc private func settingsChanged() {
+        stopReplay()
         if reduceMotion, engine.phase == .settlingCommit || engine.phase == .settlingCancel { completeSettle() }
+        if isPrintsOpen {
+            prints.updateIfVisible(day: store.viewingDay, today: store.today, look: currentLook)
+        }
         guard currentLook != lastLook else { return }
+        if currentLook.bottomCardMode == .aiEvents {
+            todoPanel.dismiss()
+        }
+        refreshStatic()
+        schedulePrewarm()
+    }
+
+    @objc private func todosChanged() {
         refreshStatic()
         schedulePrewarm()
     }
@@ -107,7 +273,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         PaperLook.current(systemDark: systemDark)
     }
 
-    private var reduceMotion: Bool {
+    var reduceMotion: Bool {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
@@ -115,10 +281,89 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         super.layout()
         flipView.frame = bounds
         detail.frame = bounds
+        monthPicker.frame = bounds
+        todoPanel.frame = bounds
+        updateAccessibleFrames()
     }
 
     override func draw(_ dirtyRect: NSRect) {
         sceneImage?.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        guard !isOverlayOpen, engine.isIdle else { return }
+        let look = lastLook ?? currentLook
+        let theme = PaperTheme.resolve(day: store.viewingDay, dark: look.dark, festivalEnabled: look.festivalEnabled)
+
+        if let timeline, let ctx = NSGraphicsContext.current?.cgContext {
+            ctx.saveGState()
+            ctx.translateBy(x: paperRect.minX, y: paperRect.minY)
+            ctx.scaleBy(x: paperRect.width / DesignMetrics.paperWidth, y: paperRect.height / DesignMetrics.paperHeight)
+            PaperPainter.drawStory(replayFrames[timeline.frame], in: ctx, theme: theme, replay: timeline)
+            ctx.restoreGState()
+        }
+        if let hoverTarget, !movingCalendar {
+            drawHoverHighlight(for: hoverTarget, theme: theme)
+        }
+        if let focusTarget, window?.isKeyWindow == true, window?.firstResponder === self {
+            drawFocusRing(for: focusTarget, theme: theme)
+        }
+    }
+
+    private func drawHoverHighlight(for target: HoverTarget, theme: PaperTheme) {
+        let rect: CGRect
+        let radius: CGFloat
+        switch target {
+        case .replayButton:
+            rect = paperFrame(for: PaperRegions.replayButton).insetBy(dx: 0, dy: 2)
+            radius = 6
+        case .playButton:
+            rect = paperFrame(for: PaperRegions.playButton)
+            radius = 7
+        case .monthButton:
+            rect = paperFrame(for: PaperRegions.monthButton).insetBy(dx: 0, dy: 1)
+            radius = 7
+        case .todayButton:
+            rect = paperFrame(for: PaperRegions.todayButton).insetBy(dx: -2, dy: -1)
+            radius = 5
+        case .almanacWeather:
+            rect = almanacWeatherRect.insetBy(dx: 1, dy: 2)
+            radius = 8
+        case .aiCard:
+            rect = cardRect.insetBy(dx: 0.5, dy: 0.5)
+            radius = 13 * (paperRect.width / DesignMetrics.paperWidth)
+        case .binding:
+            return
+        }
+        let path = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
+        theme.accent.withAlphaComponent(theme.kind == .ivory ? 0.08 : 0.14).setFill()
+        path.fill()
+        theme.accent.withAlphaComponent(0.28).setStroke()
+        path.lineWidth = 1
+        path.stroke()
+    }
+
+    private func drawFocusRing(for target: FocusTarget, theme: PaperTheme) {
+        let rect: CGRect
+        let radius: CGFloat
+        switch target {
+        case .playButton:
+            rect = paperFrame(for: PaperRegions.playButton)
+            radius = 7
+        case .monthButton:
+            rect = paperFrame(for: PaperRegions.monthButton).insetBy(dx: 0, dy: 1)
+            radius = 7
+        case .todayButton:
+            rect = paperFrame(for: PaperRegions.todayButton).insetBy(dx: -2, dy: -1)
+            radius = 5
+        case .almanacWeather:
+            rect = almanacWeatherRect.insetBy(dx: 1, dy: 2)
+            radius = 8
+        case .aiCard:
+            rect = cardRect.insetBy(dx: 0.5, dy: 0.5)
+            radius = 13 * (paperRect.width / DesignMetrics.paperWidth)
+        }
+        theme.accent.setStroke()
+        let outline = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
+        outline.lineWidth = 2
+        outline.stroke()
     }
 
     func fitToWindow() {
@@ -134,26 +379,334 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         guard engine.isIdle else { return }
         store.reconcileToday()
         engine.syncDay(store.viewingDay)
+        if focusTarget == .todayButton, store.viewingDay == store.today {
+            focusTarget = nil
+        }
+        if hoverTarget == .todayButton, store.viewingDay == store.today {
+            hoverTarget = nil
+        }
         let look = currentLook
+        if !look.theatreEnabled, hoverTarget == .replayButton { hoverTarget = nil }
         lastLook = look
+        window?.invalidateCursorRects(for: self)
+        detail.updateIfVisible(day: store.viewingDay, today: store.today, look: look)
+        monthPicker.updateIfVisible(day: store.viewingDay, today: store.today, look: look)
+        prints.updateIfVisible(day: store.viewingDay, today: store.today, look: look)
+        todoPanel.updateIfVisible(day: store.viewingDay, today: store.today, look: look)
         sceneImage = PaperPainter.scene(day: store.viewingDay, today: store.today, look: look, scale: scaleFactor)
         needsDisplay = true
         updateAccessibility()
     }
 
+    override func resignFirstResponder() -> Bool {
+        if !isOverlayOpen {
+            focusTarget = nil
+        }
+        return super.resignFirstResponder()
+    }
+
+    override func accessibilityChildren() -> [Any]? {
+        guard !isOverlayOpen else { return super.accessibilityChildren() }
+        var children: [Any] = []
+        if let month = accessibleMonthButton { children.append(month) }
+        if let play = accessiblePlay { children.append(play) }
+        if store.viewingDay != store.today, let todayButton = accessibleTodayButton {
+            children.append(todayButton)
+        }
+        if let weather = accessibleWeather { children.append(weather) }
+        if let aiCard = accessibleAICard { children.append(aiCard) }
+        return children
+    }
+
+    private func accessibilityElement(for target: FocusTarget) -> NSAccessibilityElement? {
+        switch target {
+        case .playButton: return accessiblePlay
+        case .monthButton:
+            return accessibleMonthButton
+        case .todayButton:
+            return store.viewingDay == store.today ? nil : accessibleTodayButton
+        case .almanacWeather:
+            return accessibleWeather
+        case .aiCard:
+            return accessibleAICard
+        }
+    }
+
+    private func updateAccessibleFrames() {
+        guard window != nil else { return }
+        accessiblePlay?.setAccessibilityFrame(NSAccessibility.screenRect(fromView: self, rect: paperFrame(for: PaperRegions.playButton)))
+        accessibleMonthButton?.setAccessibilityFrame(NSAccessibility.screenRect(
+            fromView: self, rect: paperFrame(for: PaperRegions.monthButton)
+        ))
+        accessibleTodayButton?.setAccessibilityFrame(NSAccessibility.screenRect(
+            fromView: self, rect: paperFrame(for: PaperRegions.todayButton)
+        ))
+        accessibleWeather?.setAccessibilityFrame(NSAccessibility.screenRect(fromView: self, rect: almanacWeatherRect))
+        accessibleAICard?.setAccessibilityFrame(NSAccessibility.screenRect(fromView: self, rect: cardRect))
+    }
+
+    // Replay only the illustration. Never move the real calendar, query feeds or change tasks.
+    func replayWeek() {
+        guard window != nil, currentLook.theatreEnabled, engine.isIdle, !isOverlayOpen else { return }
+        stopReplay()
+        let monday = currentLook.weekStartsOnMonday
+        let start = store.viewingDay.startOfWeek(monday: monday)
+        replayFrames = (0..<7).map { PaperTheatre(day: start.adding(days: $0), monday: monday) }
+        replayStart = CACurrentMediaTime()
+        timeline = StoryTimeline(elapsed: 0, reduceMotion: reduceMotion)
+        if reduceMotion {
+            let timer = Timer(timeInterval: 1, repeats: true) { [weak self] timer in
+                guard let self else { timer.invalidate(); return }
+                self.tickReplay()
+            }
+            timer.fireDate = Date().addingTimeInterval(1)
+            replayTimer = timer
+            RunLoop.main.add(timer, forMode: .common)
+        } else {
+            let link = displayLink(target: self, selector: #selector(tickReplay))
+            replayLink = link
+            link.add(to: .main, forMode: .common)
+        }
+        setNeedsDisplay(paperFrame(for: PaperRegions.story))
+        updateHoverToolTip()
+    }
+
+    @objc private func tickReplay() {
+        let elapsed = (replayLink?.targetTimestamp ?? CACurrentMediaTime()) - replayStart
+        guard window != nil, !isOverlayOpen, engine.isIdle,
+              let moment = StoryTimeline(elapsed: elapsed, reduceMotion: replayTimer != nil)
+        else { stopReplay(); return }
+        timeline = moment
+        setNeedsDisplay(paperFrame(for: PaperRegions.story))
+    }
+
+    private func toggleReplay() {
+        if isReplaying { stopReplay() } else { replayWeek() }
+    }
+
+    private func stopReplay() {
+        guard isReplaying else { return }
+        replayLink?.invalidate()
+        replayLink = nil
+        replayTimer?.invalidate()
+        replayTimer = nil
+        timeline = nil
+        replayFrames.removeAll()
+        setNeedsDisplay(paperFrame(for: PaperRegions.story))
+        updateHoverToolTip()
+    }
+
+    private func showPlayMenu() {
+        guard let menu = (NSApp.delegate as? AppDelegate)?.playMenu() else { return }
+        let rect = paperFrame(for: PaperRegions.playButton)
+        hoverTarget = nil
+        menu.popUp(positioning: nil, at: CGPoint(x: rect.minX, y: rect.maxY), in: self)
+    }
+
+    private func ensureActionElements() {
+        if accessiblePlay == nil {
+            accessiblePlay = CalendarActionElement(scene: self, target: .playButton) { [weak self] in
+                self?.showPlayMenu()
+                return self != nil
+            }
+        }
+        if accessibleMonthButton == nil {
+            accessibleMonthButton = CalendarActionElement(scene: self, target: .monthButton) { [weak self] in
+                guard let self else { return false }
+                self.openMonthPicker(returnFocus: .monthButton)
+                return true
+            }
+        }
+        if accessibleTodayButton == nil {
+            accessibleTodayButton = CalendarActionElement(scene: self, target: .todayButton) { [weak self] in
+                self?.goToday()
+                return true
+            }
+        }
+        if accessibleWeather == nil {
+            accessibleWeather = CalendarActionElement(scene: self, target: .almanacWeather) { [weak self] in
+                guard let self else { return false }
+                self.openWeatherDetail(returnFocus: .almanacWeather)
+                return true
+            }
+        }
+        if accessibleAICard == nil {
+            accessibleAICard = CalendarActionElement(scene: self, target: .aiCard) { [weak self] in
+                guard let self else { return false }
+                self.openBottomCard(returnFocus: .aiCard)
+                return true
+            }
+        }
+    }
+
+    func dateLabel(_ day: CivilDate) -> String {
+        MonthPickerPanel.dateLabel(day, today: store.today)
+    }
+
+    func openMonthPicker(returnFocus: FocusTarget? = nil) {
+        stopReplay()
+        prints.dismiss()
+        hoverTarget = nil
+        detail.dismiss()
+        todoPanel.dismiss()
+        overlayReturnFocus = returnFocus ?? focusTarget
+        monthPicker.show(day: store.viewingDay, today: store.today, look: currentLook)
+    }
+
+    func dismissMonthPicker() {
+        monthPicker.dismiss()
+    }
+
+    var monthPickerDisplayedMonth: CivilDate { monthPicker.displayedMonth }
+    var monthPickerFocusedDay: CivilDate { monthPicker.focusedDay }
+    func monthPickerShiftMonth(by delta: Int) { monthPicker.shiftMonth(by: delta) }
+    func monthPickerMoveFocus(byDays delta: Int) { monthPicker.moveFocus(byDays: delta) }
+    func monthPickerCommitFocusedDay() { monthPicker.commit(monthPicker.focusedDay) }
+    func monthPickerAccessibleDates() -> [NSAccessibilityElement] { monthPicker.accessibleDateElements() }
+
+    func openPrints() {
+        stopReplay()
+        if !engine.isIdle || dragging || movingCalendar {
+            interruptTurn()
+            refreshStatic()
+        }
+        hoverTarget = nil
+        detail.dismiss()
+        monthPicker.dismiss()
+        todoPanel.dismiss()
+        overlayReturnFocus = focusTarget ?? .almanacWeather
+        store.reconcileToday()
+        prints.show(day: store.viewingDay, today: store.today, look: currentLook)
+    }
+
+    func openWeatherDetail(returnFocus: FocusTarget? = nil) {
+        stopReplay()
+        prints.dismiss()
+        hoverTarget = nil
+        monthPicker.dismiss()
+        todoPanel.dismiss()
+        overlayReturnFocus = returnFocus ?? focusTarget
+        detail.showAlmanacAndWeather(day: store.viewingDay, today: store.today, look: currentLook)
+    }
+
+    func openBottomCard(returnFocus: FocusTarget? = nil) {
+        if currentLook.bottomCardMode == .dailyTodo {
+            openTodoPanel(returnFocus: returnFocus)
+        } else {
+            openAIDetail(returnFocus: returnFocus)
+        }
+    }
+
+    func openTodoPanel(returnFocus: FocusTarget? = nil) {
+        stopReplay()
+        prints.dismiss()
+        hoverTarget = nil
+        monthPicker.dismiss()
+        detail.dismiss()
+        overlayReturnFocus = returnFocus ?? focusTarget
+        todoPanel.show(day: store.viewingDay, today: store.today, look: currentLook)
+    }
+
+    func dismissTodoPanel() {
+        todoPanel.dismiss()
+    }
+
+    var todoPanelDisplayedItems: [TodoItem] { todoPanel.displayedItems }
+    @discardableResult func todoPanelSubmit(_ text: String) -> TodoItem? { todoPanel.submitDraft(text) }
+    @discardableResult func todoPanelToggle(id: UUID) -> TodoItem? { todoPanel.toggleItem(id: id) }
+    @discardableResult func todoPanelDelete(id: UUID) -> Bool { todoPanel.deleteItem(id: id) }
+    @discardableResult func todoPanelCarryOver() -> Int { todoPanel.carryOverPending() }
+    @discardableResult func todoPanelClearCompleted() -> Int { todoPanel.clearCompletedItems() }
+
+    func openAIDetail(returnFocus: FocusTarget? = nil) {
+        stopReplay()
+        prints.dismiss()
+        hoverTarget = nil
+        monthPicker.dismiss()
+        todoPanel.dismiss()
+        overlayReturnFocus = returnFocus ?? focusTarget
+        detail.show(day: store.viewingDay, today: store.today, look: currentLook)
+    }
+
+    func dismissDetail() {
+        detail.dismiss()
+    }
+
+    @discardableResult
+    func togglePaperTodoCheckbox(at point: CGPoint) -> TodoItem? {
+        guard currentLook.bottomCardMode == .dailyTodo else { return nil }
+        let summary = TodoStore.shared.summary(for: store.viewingDay)
+        guard !summary.visibleItems.isEmpty else { return nil }
+        for (index, item) in summary.visibleItems.enumerated() {
+            if paperFrame(for: PaperRegions.todoCheckboxHitRect(at: index)).contains(point) {
+                if let updated = TodoStore.shared.toggle(id: item.id, for: store.viewingDay) {
+                    NSAccessibility.post(element: self, notification: .announcementRequested, userInfo: [
+                        .announcement: (updated.isCompleted ? "已完成：" : "已取消完成：") + updated.title,
+                        .priority: NSAccessibilityPriorityLevel.medium.rawValue
+                    ])
+                    return updated
+                }
+            }
+        }
+        return nil
+    }
+
     private func updateAccessibility() {
-        let copy = NewsRepository.shared.card(for: store.viewingDay, today: store.today)
+        ensureActionElements()
         let weekday = ["日", "一", "二", "三", "四", "五", "六"][store.viewingDay.weekday() - 1]
         let lunar = LunarCalendar.lunarDate(for: store.viewingDay)
         var weatherSummary = ""
-        if case .available(let weather, let location, let isLive, _) = WeatherRepository.shared.state(for: store.viewingDay, today: store.today) {
+        if case .available(let weather, let location, let isLive, let cached) = WeatherRepository.shared.state(for: store.viewingDay, today: store.today) {
             let unit = currentLook.temperatureUnit
             let temp = unit.formatted(isLive ? (weather.currentTempC ?? weather.tempMaxC) : weather.tempMaxC, includeUnitLetter: true)
-            weatherSummary = "。\(location.displayName)天气 \(weather.condition.label) \(temp)"
+            weatherSummary = "。\(location.displayName)\(cached ? "缓存" : "")天气 \(weather.condition.label)，\(isLive ? "当前" : "最高")\(temp)"
         }
-        setAccessibilityLabel("\(store.viewingDay.year)年\(store.viewingDay.month)月\(store.viewingDay.day)日 星期\(weekday)，\(lunar.fullDescription)\(weatherSummary)。\(copy.title)")
-        setAccessibilityHelp("拖动纸页或使用方向键翻页，拖动线圈移动台历，双击日期回到今天")
-        setAccessibilityCustomActions([
+        let bottomSummary: String
+        let bottomActionTitle: String
+        if currentLook.bottomCardMode == .dailyTodo {
+            let todoSummary = TodoStore.shared.summary(for: store.viewingDay)
+            if !todoSummary.isEmpty {
+                let titles = todoSummary.visibleItems.map(\.title).joined(separator: "、")
+                bottomSummary = "每日待办：已完成 \(todoSummary.completed) / \(todoSummary.total) 项，\(titles)"
+            } else {
+                let note = DailyNoteCatalog.note(for: store.viewingDay)
+                bottomSummary = "\(note.tag)：\(note.text)，点击添加待办"
+            }
+            bottomActionTitle = "管理每日待办"
+        } else {
+            let copy = NewsRepository.shared.card(for: store.viewingDay, today: store.today)
+            bottomSummary = "每日 AI 事件：\(copy.title)，\(copy.status)"
+            bottomActionTitle = "查看事件"
+        }
+        var playLabel = currentLook.hasMail ? "玩法，有信待拆" : "玩法，岁时印谱、翻页小剧场、知时邮局"
+        if currentLook.theatreEnabled {
+            let story = PaperTheatre(day: store.viewingDay, monday: currentLook.weekStartsOnMonday)
+            playLabel += "。\(story.title)，第\(story.frame + 1)幕，\(story.caption)"
+        }
+        accessiblePlay?.setAccessibilityLabel(playLabel)
+        accessibleMonthButton?.setAccessibilityLabel("打开整月日历，当前 \(store.viewingDay.year)年\(store.viewingDay.month)月")
+        accessibleTodayButton?.setAccessibilityLabel("回到今天，\(dateLabel(store.today))")
+        accessibleWeather?.setAccessibilityLabel("农历与天气：\(lunar.fullDescription)\(weatherSummary)")
+        accessibleAICard?.setAccessibilityLabel(bottomSummary)
+        updateAccessibleFrames()
+        setAccessibilityLabel("\(store.viewingDay.year)年\(store.viewingDay.month)月\(store.viewingDay.day)日 星期\(weekday)，\(lunar.fullDescription)\(weatherSummary)。\(bottomSummary)")
+        setAccessibilityHelp("按 Tab 在月历、农历天气和底部卡片间切换，按回车打开，按 Esc 退出。在纸页可用方向键翻页。")
+        var actions = [
+            NSAccessibilityCustomAction(name: "打开岁时印谱", handler: { [weak self] in
+                guard let self else { return false }
+                self.openPrints()
+                return true
+            }),
+            NSAccessibilityCustomAction(name: "查看整月日历", handler: { [weak self] in
+                guard let self else { return false }
+                self.openMonthPicker(returnFocus: .monthButton)
+                return true
+            }),
+            NSAccessibilityCustomAction(name: "前往日期", handler: {
+                guard let delegate = NSApp.delegate as? AppDelegate else { return false }
+                delegate.goToDate()
+                return true
+            }),
             NSAccessibilityCustomAction(name: "上一日", handler: { [weak self] in
                 self?.turn(.previous)
                 return true
@@ -168,15 +721,23 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
             }),
             NSAccessibilityCustomAction(name: "查看农历与天气", handler: { [weak self] in
                 guard let self else { return false }
-                self.detail.showAlmanacAndWeather(day: self.store.viewingDay, today: self.store.today, look: self.currentLook)
+                self.openWeatherDetail(returnFocus: .almanacWeather)
                 return true
             }),
-            NSAccessibilityCustomAction(name: "查看事件", handler: { [weak self] in
+            NSAccessibilityCustomAction(name: bottomActionTitle, handler: { [weak self] in
                 guard let self else { return false }
-                self.detail.show(day: self.store.viewingDay, today: self.store.today, look: self.currentLook)
+                self.openBottomCard(returnFocus: .aiCard)
                 return true
             })
-        ])
+        ]
+        if currentLook.theatreEnabled {
+            actions.append(NSAccessibilityCustomAction(name: "播放或停止本周七幕", handler: { [weak self] in
+                guard let self, !self.isOverlayOpen, self.engine.isIdle else { return false }
+                self.toggleReplay()
+                return true
+            }))
+        }
+        setAccessibilityCustomActions(actions)
     }
 
     func goToday() {
@@ -185,6 +746,9 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
     }
 
     func interruptTurn() {
+        stopReplay()
+        focusTarget = nil
+        hoverTarget = nil
         gestures.reset()
         dragging = false
         dragStart = nil
@@ -194,7 +758,10 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         settleTimeout = nil
         engine.interrupt()
         flipView.hideFlip()
+        prints.dismiss()
         detail.dismiss()
+        monthPicker.dismiss()
+        todoPanel.dismiss()
     }
 
     func jump(to day: CivilDate) {
@@ -206,7 +773,12 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
     }
 
     func turn(_ direction: TurnDirection) {
+        prints.dismiss()
+        focusTarget = nil
+        hoverTarget = nil
         detail.dismiss()
+        monthPicker.dismiss()
+        todoPanel.dismiss()
         if reduceMotion, engine.isIdle {
             jump(to: store.viewingDay.adding(days: direction.rawValue))
             return
@@ -218,32 +790,100 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         }
     }
 
+    override func mouseMoved(with event: NSEvent) {
+        guard !isOverlayOpen, engine.isIdle, !dragging, !movingCalendar else {
+            hoverTarget = nil
+            return
+        }
+        let point = convert(event.locationInWindow, from: nil)
+        hoverTarget = hitHoverTarget(at: point)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        hoverTarget = nil
+    }
+
+    func hitHoverTarget(at point: CGPoint) -> HoverTarget? {
+        guard !isOverlayOpen, !movingCalendar else { return nil }
+        if !lockedPosition, isOverBinding(point) { return .binding }
+        let paper = paperRect
+        guard paper.contains(point) else { return nil }
+        let local = CGPoint(x: (point.x - paper.minX) * DesignMetrics.paperWidth / paper.width,
+                            y: (point.y - paper.minY) * DesignMetrics.paperHeight / paper.height)
+        if PaperRegions.replayButton.contains(local), currentLook.theatreEnabled { return .replayButton }
+        if PaperRegions.playButton.contains(local) { return .playButton }
+        if PaperRegions.monthButton.contains(local) {
+            return .monthButton
+        }
+        if store.viewingDay != store.today, PaperRegions.todayButton.contains(local) {
+            return .todayButton
+        }
+        if almanacWeatherRect.contains(point) {
+            return .almanacWeather
+        }
+        if cardRect.contains(point) {
+            return .aiCard
+        }
+        return nil
+    }
+
+    private func updateHoverToolTip() {
+        guard let hoverTarget, !isOverlayOpen, engine.isIdle else {
+            toolTip = nil
+            return
+        }
+        switch hoverTarget {
+        case .replayButton: toolTip = isReplaying ? "停止回放（Esc）" : "连看本周七幕（⌥R）"
+        case .playButton: toolTip = "岁时印谱 · 翻页小剧场 · 知时邮局"
+        case .monthButton:
+            toolTip = "打开整月日历（⌥M）"
+        case .todayButton:
+            toolTip = "回到今天（Home）"
+        case .almanacWeather:
+            toolTip = "农历与天气（⌥W） · 岁时印谱（⌥P）"
+        case .aiCard:
+            if currentLook.bottomCardMode == .dailyTodo {
+                let hasTodos = TodoStore.shared.hasItems(for: store.viewingDay)
+                toolTip = hasTodos ? "点击复选框直接打勾，点击卡片管理待办（⌥T）" : "点此添加这一天的待办（⌥T）"
+            } else {
+                toolTip = "查看每日 AI 事件详情（⌥A）"
+            }
+        case .binding:
+            toolTip = "拖动线圈移动台历"
+        }
+    }
+
     override func scrollWheel(with event: NSEvent) {
-        guard detail.isHidden, !dragging else { return }
+        guard !isOverlayOpen, !dragging, !movingCalendar else { return }
+        hoverTarget = nil
         gestures.engineIdle = engine.isIdle
         gestures.travel = 250 * (paperRect.width / DesignMetrics.paperWidth)
         gestures.handleScroll(event)
     }
 
     override func mouseDown(with event: NSEvent) {
-        guard detail.isHidden else { return }
+        guard !isOverlayOpen else { return }
+        focusTarget = nil
+        hoverTarget = nil
         gestures.cancelActive()
         let point = convert(event.locationInWindow, from: nil)
+        let onReplay = hitHoverTarget(at: point) == .replayButton
+        if !onReplay { stopReplay() }
         dragStart = point
-        if movingCalendar || !paperRect.contains(point) {
+        if movingCalendar || isOverBinding(point) || !paperRect.contains(point) {
             windowDragOffset = event.locationInWindow
         } else {
             windowDragOffset = nil
         }
         dragging = true
         dragMoved = false
-        if event.clickCount == 2, paperRect.contains(point), (0.29...0.60).contains((point.y - paperRect.minY) / paperRect.height) {
+        if !onReplay, !movingCalendar, event.clickCount == 2, paperRect.contains(point), (0.20...0.58).contains((point.y - paperRect.minY) / paperRect.height) {
             goToday()
         }
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard dragging, let start = dragStart, detail.isHidden else { return }
+        guard dragging, let start = dragStart, !isOverlayOpen else { return }
         let point = convert(event.locationInWindow, from: nil)
         let dx = point.x - start.x
         let dy = point.y - start.y
@@ -266,15 +906,37 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
             windowDragOffset = nil
             movingCalendar = false
         }
-        guard dragging, detail.isHidden else { return }
+        guard dragging, !isOverlayOpen else { return }
         let point = convert(event.locationInWindow, from: nil)
         if !movingCalendar, !dragMoved, let dragStart, engine.isIdle {
+            if hitHoverTarget(at: dragStart) == .replayButton, hitHoverTarget(at: point) == .replayButton {
+                gestures.cancelActive()
+                if event.clickCount < 2 { toggleReplay() }
+                return
+            }
+            let play = paperFrame(for: PaperRegions.playButton)
+            if play.contains(dragStart), play.contains(point) {
+                gestures.cancelActive()
+                showPlayMenu()
+                return
+            }
+            if isInMonthButton(dragStart), isInMonthButton(point) {
+                openMonthPicker(returnFocus: nil)
+                return
+            }
+            if store.viewingDay != store.today, isInTodayButton(dragStart), isInTodayButton(point) {
+                goToday()
+                return
+            }
             if cardRect.contains(dragStart), cardRect.contains(point) {
-                detail.show(day: store.viewingDay, today: store.today, look: currentLook)
+                if togglePaperTodoCheckbox(at: point) != nil {
+                    return
+                }
+                openBottomCard(returnFocus: nil)
                 return
             }
             if almanacWeatherRect.contains(dragStart), almanacWeatherRect.contains(point) {
-                detail.showAlmanacAndWeather(day: store.viewingDay, today: store.today, look: currentLook)
+                openWeatherDetail(returnFocus: nil)
                 return
             }
         }
@@ -289,8 +951,23 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func keyDown(with event: NSEvent) {
+        if !isOverlayOpen, currentLook.theatreEnabled,
+           event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock) == .option,
+           event.charactersIgnoringModifiers?.lowercased() == "r" {
+            if !event.isARepeat { toggleReplay() }
+            return
+        }
+        stopReplay()
         if event.keyCode == 53 {
-            if !detail.isHidden {
+            if isPrintsOpen {
+                prints.dismiss()
+            } else if focusTarget != nil {
+                focusTarget = nil
+            } else if !monthPicker.isHidden {
+                monthPicker.dismiss()
+            } else if !todoPanel.isHidden {
+                todoPanel.dismiss()
+            } else if !detail.isHidden {
                 detail.dismiss()
             } else {
                 dragging = false
@@ -301,7 +978,36 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
             }
             return
         }
-        guard detail.isHidden else { return }
+        guard !isOverlayOpen else { return }
+        if event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock) == .option {
+            switch event.charactersIgnoringModifiers?.lowercased() {
+            case "p": openPrints(); return
+            case "m": openMonthPicker(returnFocus: .monthButton); return
+            case "d": (NSApp.delegate as? AppDelegate)?.goToDate(); return
+            case "w": openWeatherDetail(returnFocus: .almanacWeather); return
+            case "t", "a": openBottomCard(returnFocus: .aiCard); return
+            default: break
+            }
+        }
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        if event.keyCode == 48, modifiers.isEmpty || modifiers == .shift, engine.isIdle {
+            advanceFocus(backward: modifiers == .shift)
+            return
+        }
+        if let target = focusTarget, modifiers.isEmpty, event.keyCode == 36 || event.keyCode == 76 || event.keyCode == 49 {
+            switch target {
+            case .playButton: showPlayMenu()
+            case .monthButton:
+                openMonthPicker(returnFocus: .monthButton)
+            case .todayButton:
+                goToday()
+            case .almanacWeather:
+                openWeatherDetail(returnFocus: .almanacWeather)
+            case .aiCard:
+                openBottomCard(returnFocus: .aiCard)
+            }
+            return
+        }
         switch event.keyCode {
         case 123, 125: turn(.previous)
         case 124, 126: turn(.next)
@@ -310,12 +1016,62 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         }
     }
 
+    func advanceFocus(backward: Bool) {
+        var order: [FocusTarget] = [.monthButton, .playButton]
+        if store.viewingDay != store.today {
+            order.append(.todayButton)
+        }
+        order.append(.almanacWeather)
+        order.append(.aiCard)
+
+        guard let current = focusTarget else {
+            focusTarget = backward ? order.last : order.first
+            announceFocusTarget()
+            return
+        }
+        guard let idx = order.firstIndex(of: current) else {
+            focusTarget = order.first
+            announceFocusTarget()
+            return
+        }
+        let next = backward ? idx - 1 : idx + 1
+        if order.indices.contains(next) {
+            focusTarget = order[next]
+            announceFocusTarget()
+        } else {
+            focusTarget = nil
+        }
+    }
+
+    private func announceFocusTarget() {
+        guard let focusTarget else { return }
+        if let element = accessibilityElement(for: focusTarget) {
+            NSAccessibility.post(element: element, notification: .focusedUIElementChanged)
+        }
+        let announcement: String
+        switch focusTarget {
+        case .playButton: announcement = accessiblePlay?.accessibilityLabel() ?? "玩法"
+        case .monthButton:
+            announcement = accessibleMonthButton?.accessibilityLabel() ?? "打开整月日历，按回车查看"
+        case .todayButton:
+            announcement = "回到今天，按回车返回今天"
+        case .almanacWeather:
+            announcement = accessibleWeather?.accessibilityLabel() ?? "农历与天气，按回车查看详情"
+        case .aiCard:
+            announcement = accessibleAICard?.accessibilityLabel() ?? "每日 AI 事件，按回车查看详情"
+        }
+        NSAccessibility.post(element: self, notification: .announcementRequested,
+                             userInfo: [.announcement: announcement, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         (NSApp.delegate as? AppDelegate)?.makeContextMenu()
     }
 
     func gestureAdapterDidBegin(_ adapter: GestureAdapter, gestureID: UUID, direction: TurnDirection) {
         guard engine.isIdle, engine.begin(gestureID: gestureID, direction: direction) else { return }
+        focusTarget = nil
+        hoverTarget = nil
         if !reduceMotion { showFlip() }
     }
 
@@ -345,20 +1101,40 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         )
     }
 
-    private var almanacWeatherRect: CGRect {
+    private var bindingRingRects: [CGRect] {
         let paper = paperRect
-        return CGRect(x: paper.minX + 18 * paper.width / DesignMetrics.paperWidth,
-                      y: paper.minY + 294 * paper.height / DesignMetrics.paperHeight,
-                      width: paper.width - 36 * paper.width / DesignMetrics.paperWidth,
-                      height: 64 * paper.height / DesignMetrics.paperHeight)
+        let scale = paper.width / DesignMetrics.paperWidth
+        return DesignMetrics.ringCenters.map { center in
+            CGRect(x: paper.minX + (center - 11) * scale, y: paper.minY - 29 * scale,
+                   width: 22 * scale, height: 47 * scale)
+        }
+    }
+
+    private func isOverBinding(_ point: CGPoint) -> Bool {
+        bindingRingRects.contains { $0.contains(point) }
+    }
+
+    private func paperFrame(for rect: CGRect) -> CGRect {
+        let paper = paperRect
+        return rect.applying(CGAffineTransform(scaleX: paper.width / DesignMetrics.paperWidth,
+                                               y: paper.height / DesignMetrics.paperHeight))
+            .offsetBy(dx: paper.minX, dy: paper.minY)
+    }
+
+    private func isInMonthButton(_ point: CGPoint) -> Bool {
+        paperFrame(for: PaperRegions.monthButton).contains(point)
+    }
+
+    private func isInTodayButton(_ point: CGPoint) -> Bool {
+        paperFrame(for: PaperRegions.todayButton).contains(point)
+    }
+
+    private var almanacWeatherRect: CGRect {
+        paperFrame(for: PaperRegions.almanacWeather)
     }
 
     private var cardRect: CGRect {
-        let paper = paperRect
-        return CGRect(x: paper.minX + 18 * paper.width / DesignMetrics.paperWidth,
-                      y: paper.minY + 370 * paper.height / DesignMetrics.paperHeight,
-                      width: paper.width - 36 * paper.width / DesignMetrics.paperWidth,
-                      height: 86 * paper.height / DesignMetrics.paperHeight)
+        paperFrame(for: PaperRegions.aiCard)
     }
 
     private func beginProgrammatic(_ direction: TurnDirection) {
@@ -370,6 +1146,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
     }
 
     private func showFlip() {
+        stopReplay()
         let look = currentLook
         let frontDay = engine.direction == .next ? engine.fromDay : engine.toDay
         let baseDay = engine.direction == .next ? engine.toDay : engine.fromDay
@@ -421,11 +1198,17 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
             store.show(engine.viewingDay)
             onDayChange?(store.viewingDay)
         }
-        flipView.hideFlip()
         if let next = engine.dequeue() {
+            // Stay inside the active flip layer to avoid a 1-frame flash between consecutive turns.
             beginProgrammatic(next)
         } else {
+            // Restore the static paper surface BEFORE hiding flipView so reverse cancels never flash the target day.
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
             refreshStatic()
+            displayIfNeeded()
+            flipView.hideFlip()
+            CATransaction.commit()
             schedulePrewarm()
             onTurnIdle?()
         }
@@ -433,10 +1216,14 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
 
     private var prewarmGeneration = 0
 
+    func prewarmNow() {
+        prewarm(offsets: [0, 1, -1])
+    }
+
     private func schedulePrewarm() {
         prewarmGeneration += 1
         let generation = prewarmGeneration
-        for (index, offset) in [-1, 0, 1].enumerated() {
+        for (index, offset) in [0, 1, -1].enumerated() {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(index + 1) * 0.02) { [weak self] in
                 guard let self, self.prewarmGeneration == generation, self.engine.isIdle else { return }
                 self.prewarm(offsets: [offset])
@@ -449,7 +1236,33 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         for offset in offsets {
             let day = store.viewingDay.adding(days: offset)
             _ = PaperPainter.scene(day: day, today: store.today, look: look, scale: scaleFactor, overlayRings: false)
-            _ = PaperPainter.pageTexture(day: day, today: store.today, look: look, scale: scaleFactor, punchHoles: true)
+            let page = PaperPainter.pageTexture(day: day, today: store.today, look: look, scale: scaleFactor, punchHoles: true)
+            let theme = PaperTheme.resolve(day: day, dark: look.dark, festivalEnabled: look.festivalEnabled)
+            flipView.prewarm(front: page, kind: theme.kind, scale: scaleFactor)
         }
+    }
+}
+
+private final class CalendarActionElement: NSAccessibilityElement {
+    private weak var scene: CalendarSceneView?
+    private let target: CalendarSceneView.FocusTarget
+    private let onPress: () -> Bool
+
+    init(scene: CalendarSceneView, target: CalendarSceneView.FocusTarget, onPress: @escaping () -> Bool) {
+        self.scene = scene
+        self.target = target
+        self.onPress = onPress
+        super.init()
+        setAccessibilityParent(scene)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+    }
+
+    override func isAccessibilityFocused() -> Bool {
+        scene?.focusTarget == target
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        onPress()
     }
 }

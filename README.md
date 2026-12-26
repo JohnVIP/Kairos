@@ -34,19 +34,23 @@ Built entirely with native **Swift**, **AppKit**, and **Metal** (zero third-part
   - One gesture commits at most one day, with a responsive turn queue (up to 10 consecutive swipes).
 - **Desktop & Window Modes**: Pin directly above your wallpaper and below normal windows, or switch to standard window mode at any time. Supports position locking, three scale presets (`Small` / `Medium` / `Large`), and physical millimeter display calibration.
 - **Gregorian + Chinese Lunar Calendar**: Displays full Gregorian date (leap years & year rollover), Chinese lunar calendar, Heavenly Stems & Earthly Branches (干支生肖), 24 Solar Terms (二十四节气), and traditional festivals.
-- **Live & Historical Local Weather**: Powered by [Open-Meteo](https://open-meteo.com/) (no API key required) with current conditions plus ~47 days of history/forecast, automatic city detection (CoreLocation + GeoIP fallback), manual city search, and `°C` / `°F` switching.
-- **Daily AI Release Highlights**: Curates one major or minor official release per day from **PyTorch**, **Hugging Face Transformers**, and **vLLM** via official GitHub Releases, with local caching, `Retry-After` / exponential backoff, offline resilience, and direct links to official release notes.
+- **Live & Historical Local Weather**: Powered by [Open-Meteo](https://open-meteo.com/) (no API key required) with current conditions plus 31 past days and 15 forecast days, automatic city detection (CoreLocation + GeoIP fallback), manual city search, and `°C` / `°F` switching.
+- **Daily To-Do + Offline Daily Note Fallback (Default)**: Jot down 1–3 lightweight daily tasks on the bottom card, toggle checkboxes directly on the paper face, or open the in-card editor (`⌥T`) to add, delete, clear completed, and carry over unfinished tasks from recent days. Dates with no tasks automatically display offline 24 Solar Term pentads, traditional festival notes, or seasonal daily reflections so every page looks calm and complete. Prefer official **PyTorch / Transformers / vLLM** release highlights? Switch the bottom card mode anytime in Preferences.
 - **Privacy & Accessibility**: App Sandbox and Hardened Runtime enabled, zero tracking or analytics (`PrivacyInfo.xcprivacy`), single-instance guard, and VoiceOver custom actions.
 
 ## Controls & Gestures
 
 | Action | Gesture / Shortcut |
 | --- | --- |
-| Next day | Drag up / left on the page, two-finger swipe up / left, or `→` / `↓` |
-| Previous day | Drag down / right on the page, two-finger swipe down / right, or `←` / `↑` |
-| Return to today | Double-click the large date number, or press `Home` |
+| Next day | Drag up / left on the page, two-finger swipe up / left, or `→` / `↑` |
+| Previous day | Drag down / right on the page, two-finger swipe down / right, or `←` / `↓` |
+| Jump to a date | Click the top-left month header (or press `⌥M`) for the full-month picker, or choose 前往日期… (`⌥D`) |
+| Return to today | Click 回到今天 in the top right while browsing, double-click the large date number, or press `Home` |
 | Weather & lunar details | Click the lunar/weather strip on the page |
-| Daily AI event details | Click the bottom event card |
+| Paper theatre | Weekly stories are on by default and respect a saved choice. Click the strip below the illustration or press ⌥R to play or stop without changing dates. Reduce Motion shows one scene per second. Switch to the large date in 玩法. |
+| Letters to yourself | Write a future letter from 玩法. The menu shows 有信 when a letter arrives. Letters stay in the local app sandbox as plain text. Drafts last for the current session only. |
+| Seasonal prints (岁时印谱) | Open from the almanac, the context menu or `⌥P`. Use the arrow keys to select a season, Return to stamp, and Esc to close. Each volume runs from Beginning of Spring through the following Greater Cold. Catch up on past terms and save a 3840 × 2160 PNG after six impressions. Progress stays on this Mac. |
+| Manage daily to-dos | Click checkboxes directly on the paper face, or click the bottom card / press `⌥T` (switchable to AI events in Preferences) |
 | Move calendar | Drag the top metal binding rings (or choose **Move Position** from menu) |
 | Context / Menu Bar menu | Right-click the calendar or click **知时** in the macOS menu bar |
 
@@ -147,7 +151,7 @@ Kairos is designed to be local-first and transparent:
 - **No Tracking / No Analytics**: Declared in [`Kairos/PrivacyInfo.xcprivacy`](Kairos/PrivacyInfo.xcprivacy).
 - **Minimal Entitlements**: Only App Sandbox (`app-sandbox`), outbound network (`network.client`), and optional approximate location (`personal-information.location`) for local weather.
 - **Public Endpoints Used**:
-  - Weather & city geocoding: `api.open-meteo.com`, `geocoding-api.open-meteo.com` (with public GeoIP fallback if CoreLocation is unavailable).
+  - Weather & city geocoding: `api.open-meteo.com`, `geocoding-api.open-meteo.com` (automatic coordinates rounded to two decimal places, with GeoIP fallback when CoreLocation is unavailable).
   - Daily AI Releases: `api.github.com` official releases for `pytorch/pytorch`, `huggingface/transformers`, and `vllm-project/vllm`.
 - **Distribution Note**: Release builds in this repository use ad-hoc signing (`-`) by default. Developer ID signing and Apple notarization are not included in CI. See [`docs/RELEASE_PREFLIGHT.md`](docs/RELEASE_PREFLIGHT.md) for details.
 

@@ -6,6 +6,51 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-26
+
+### Changed
+- Redrew all twelve monthly stories with layered landscapes and animated characters. Click the caption or press ⌥R for display-synchronised playback. Saved choices are preserved.
+- Added seasonal illustrations and phrase-aware line breaks to daily notes. Long AI titles can wrap onto a second line.
+- Show each volume’s progress and briefly identify the newly stamped solar term in the seasonal album.
+- Added a dated postmark, a labelled delivery date, an empty letter prompt and explicit feedback for letters over 500 characters.
+
+## [0.6.0] - 2026-12-26
+
+### Added
+- Added a paper-face menu for seasonal prints, 12 monthly stories with seven-scene replay, and a local mailbox for future letters.
+- Added year markings and alternating compositions to seasonal art, plus tactile stamp feedback.
+- Added **岁时印谱** (⌥P) with 24 solar-term impressions, four layered landscapes, local progress and 4K PNG export.
+- Replaced the default bottom card with **Daily To-Do + Offline Daily Note fallback** (`TodoStore`, `DailyNoteCatalog`, `TodoPanel`):
+  - Displays up to 3 daily tasks directly on the paper face with direct paper-face checkbox toggling and progress counter; overflow days prioritize incomplete tasks.
+  - Shows curated offline 24 Solar Term three-pentads (三候), traditional festival notes, and seasonal daily reflections whenever a date has no tasks—so past, today, and future pages never show empty placeholders.
+  - In-card `TodoPanel` editor (`⌥T` or click bottom card) supports instant Enter-to-add, toggle, delete, clear completed, and one-click carry-over of unfinished tasks from the past 7 days.
+  - Added subtle task indicator dots and VoiceOver counts in `MonthPickerPanel`, plus a `底部卡片` switcher in Preferences to optionally restore `每日 AI 事件`.
+
+### Changed
+- Removed the permanent two-week mini-calendar from the paper face for cleaner editorial whitespace and a larger hero date numeral.
+- Added an in-card full-month calendar overlay (`MonthPickerPanel`) triggered by clicking the top-left month header, pressing `⌥M`, or choosing **整月日历…** from the menu, with full keyboard & VoiceOver navigation.
+
+## [0.5.0] - 2026-12-26
+
+### Added
+- First-launch weather privacy prompt with three modes: manual city selection, automatic location, or hidden weather (`WeatherMode`).
+- Full keyboard (`Tab` / `Shift-Tab`) and VoiceOver navigation across the today button, two-week date grid, lunar/weather strip, AI event card, and detail panel with focus restoration on close.
+- Lightweight hover highlights, tooltips, and exact hit-area cursors (including `.openHand` on unlocked binding rings) while keeping the resting calendar paper clean.
+- Adaptive `WeatherColumnLayout` preserving minimum city width, untruncated min/max ranges, clear live vs. high-temperature distinction, and compact condition/cache labels.
+- Metal prewarming for page/stock textures and render targets, seamless queued flip transitions, cancel-flash prevention, and `FlipFrameMetrics` frame-time tracking.
+
+### Changed
+- Surfaced last-success time, cooldown retry time, and partial-failure retry time in detail panels and menu bar feedback; disabled refresh buttons during backoff/cooldown with automatic re-enable.
+- Simplified redundant wording on the bottom daily AI event card.
+
+## [0.4.8] - 2026-12-26
+
+### Changed
+- Added direct date selection in the two-week grid and a one-click return to today.
+- Kept the position lock in effect during menu actions and surfaced manual refresh results.
+- Updated open detail panels when new data arrives and improved city selection and weather freshness.
+- Clarified location sharing and the keyboard controls in the app and documentation.
+
 ## [0.4.7] - 2026-12-26
 
 ### Added

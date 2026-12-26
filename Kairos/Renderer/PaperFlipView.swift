@@ -2,12 +2,45 @@ import AppKit
 import Metal
 import MetalKit
 
+struct FlipFrameMetrics {
+    private(set) var drawCostMs: [Double] = []
+    private(set) var frameIntervalMs: [Double] = []
+    private let capacity = 240
+
+    mutating func record(drawMs: Double, intervalMs: Double?) {
+        drawCostMs.append(drawMs)
+        if drawCostMs.count > capacity { drawCostMs.removeFirst() }
+        if let intervalMs, intervalMs > 0, intervalMs < 250 {
+            frameIntervalMs.append(intervalMs)
+            if frameIntervalMs.count > capacity { frameIntervalMs.removeFirst() }
+        }
+    }
+
+    mutating func reset() {
+        drawCostMs.removeAll(keepingCapacity: true)
+        frameIntervalMs.removeAll(keepingCapacity: true)
+    }
+
+    var medianDrawMs: Double { Self.percentile(0.5, of: drawCostMs) }
+    var p95DrawMs: Double { Self.percentile(0.95, of: drawCostMs) }
+    var medianIntervalMs: Double { Self.percentile(0.5, of: frameIntervalMs) }
+    var p95IntervalMs: Double { Self.percentile(0.95, of: frameIntervalMs) }
+
+    static func percentile(_ p: Double, of samples: [Double]) -> Double {
+        guard !samples.isEmpty else { return 0 }
+        let sorted = samples.sorted()
+        let index = min(sorted.count - 1, max(0, Int((Double(sorted.count - 1) * p).rounded())))
+        return sorted[index]
+    }
+}
+
 final class PaperFlipView: NSView {
     private let surface = CAMetalLayer()
     private let ringsLayer = CALayer()
     private let renderer = PaperMeshRenderer()
     private var displayLink: CADisplayLink?
     private var lastSampleTime: CFTimeInterval = 0
+    private var lastTickWallTime: CFTimeInterval = 0
     private var trackingTarget: CGFloat?
     private var bias: CGFloat = 0
     private var trackingVelocity: CGFloat = 0
@@ -17,6 +50,7 @@ final class PaperFlipView: NSView {
     private var settleStart: CFTimeInterval = 0
     private var settleDuration: CFTimeInterval = 0
     private var settleCompletion: (() -> Void)?
+    private(set) var frameMetrics = FlipFrameMetrics()
     var progress: CGFloat = 0 {
         didSet { apply(progress: progress) }
     }
@@ -41,21 +75,33 @@ final class PaperFlipView: NSView {
 
     override var isFlipped: Bool { true }
 
+    func prewarm(front: NSImage, kind: PaperKind, scale: CGFloat) {
+        let size = CGSize(width: max(1, (bounds.width * scale).rounded()),
+                          height: max(1, (bounds.height * scale).rounded()))
+        renderer?.prewarm(image: front, kind: kind, drawableSize: size)
+    }
+
     func prepare(front: NSImage, kind: PaperKind, rings: NSImage, bias: CGFloat) -> Bool {
-        guard let renderer, let image = front.cgImage(forProposedRect: nil, context: nil, hints: nil),
-              renderer.prepare(image: image, kind: kind) else { return false }
+        guard let renderer, renderer.prepare(image: front, kind: kind) else { return false }
         self.bias = bias
         lastSampleTime = 0
+        lastTickWallTime = 0
         trackingVelocity = 0
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         ringsLayer.contents = rings.cgImage(forProposedRect: nil, context: nil, hints: nil)
         isHidden = false
+        CATransaction.commit()
         updateSurfaceLayout()
         return true
     }
 
     func hideFlip() {
         stopDisplayLink()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         isHidden = true
+        CATransaction.commit()
         trackingTarget = nil
         settleCompletion = nil
     }
@@ -101,7 +147,12 @@ final class PaperFlipView: NSView {
 
     private func apply(progress: CGFloat) {
         guard !isHidden, window?.isVisible == true else { return }
+        let start = CACurrentMediaTime()
         renderer?.draw(on: surface, progress: progress, bias: bias)
+        let drawMs = (CACurrentMediaTime() - start) * 1000
+        let intervalMs = lastTickWallTime > 0 ? (start - lastTickWallTime) * 1000 : nil
+        lastTickWallTime = start
+        frameMetrics.record(drawMs: drawMs, intervalMs: intervalMs)
     }
 
     private func startDisplayLink() {
@@ -139,10 +190,13 @@ final class PaperFlipView: NSView {
             progress = settleFrom + (settleTo - settleFrom) * fraction
         } else {
             progress = settleTo
-            stopDisplayLink()
             let done = settleCompletion
             settleCompletion = nil
             done?()
+            // Stop displayLink only if completion did not immediately queue another turn.
+            if settleCompletion == nil && trackingTarget == nil {
+                stopDisplayLink()
+            }
         }
     }
 }
@@ -161,6 +215,7 @@ private final class PaperMeshRenderer {
     private let depthState: MTLDepthStencilState
     private let textureLoader: MTKTextureLoader
     private var texture: MTLTexture?
+    private var recentPages: [(image: NSImage, texture: MTLTexture)] = []
     private var stockTextures = [PaperKind: MTLTexture]()
     private var stock: MTLTexture?
     private var depthTexture: MTLTexture?
@@ -200,39 +255,76 @@ private final class PaperMeshRenderer {
         }
     }
 
-    func prepare(image: CGImage, kind: PaperKind) -> Bool {
+    func prewarm(image: NSImage, kind: PaperKind, drawableSize: CGSize) {
+        _ = uploadPageTexture(image)
+        ensureStockTexture(kind)
+        let width = Int(drawableSize.width)
+        let height = Int(drawableSize.height)
+        if width > 1, height > 1 {
+            ensureRenderTargets(width: width, height: height)
+        }
+    }
+
+    func prepare(image: NSImage, kind: PaperKind) -> Bool {
+        texture = uploadPageTexture(image)
+        ensureStockTexture(kind)
+        stock = stockTextures[kind]
+        return texture != nil && stock != nil
+    }
+
+    private func uploadPageTexture(_ image: NSImage) -> MTLTexture? {
+        if let index = recentPages.firstIndex(where: { $0.image === image }) {
+            let entry = recentPages.remove(at: index)
+            recentPages.append(entry)
+            return entry.texture
+        }
         let options: [MTKTextureLoader.Option: Any] = [
             .origin: MTKTextureLoader.Origin.topLeft,
             .generateMipmaps: true,
             .SRGB: false
         ]
-        texture = try? textureLoader.newTexture(cgImage: image, options: options)
-        if stockTextures[kind] == nil, let paper = AssetStore.stock(for: kind) {
-            stockTextures[kind] = try? textureLoader.newTexture(cgImage: paper, options: options)
+        guard let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let uploaded = try? textureLoader.newTexture(cgImage: bitmap, options: options) else { return nil }
+        recentPages.append((image, uploaded))
+        if recentPages.count > 8 { recentPages.removeFirst() }
+        return uploaded
+    }
+
+    private func ensureStockTexture(_ kind: PaperKind) {
+        guard stockTextures[kind] == nil, let paper = AssetStore.stock(for: kind) else { return }
+        let options: [MTKTextureLoader.Option: Any] = [
+            .origin: MTKTextureLoader.Origin.topLeft,
+            .generateMipmaps: true,
+            .SRGB: false
+        ]
+        stockTextures[kind] = try? textureLoader.newTexture(cgImage: paper, options: options)
+    }
+
+    private func ensureRenderTargets(width: Int, height: Int) {
+        guard depthTexture?.width != width || depthTexture?.height != height else { return }
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .depth32Float, width: width, height: height, mipmapped: false)
+        if samples > 1 {
+            descriptor.textureType = .type2DMultisample
+            descriptor.sampleCount = samples
         }
-        stock = stockTextures[kind]
-        return texture != nil && stock != nil
+        descriptor.storageMode = .private
+        descriptor.usage = .renderTarget
+        depthTexture = device.makeTexture(descriptor: descriptor)
+        if samples > 1 {
+            descriptor.pixelFormat = .bgra8Unorm
+            colorTexture = device.makeTexture(descriptor: descriptor)
+        }
     }
 
     func draw(on surface: CAMetalLayer, progress: CGFloat, bias: CGFloat) {
-        guard let texture, let stock, let drawable = surface.nextDrawable(), let command = queue.makeCommandBuffer() else { return }
+        guard let texture, let stock, available.wait(timeout: .now()) == .success else { return }
+        var submitted = false
+        defer { if !submitted { available.signal() } }
+        guard let drawable = surface.nextDrawable(), let command = queue.makeCommandBuffer() else { return }
         let width = drawable.texture.width
         let height = drawable.texture.height
-        if depthTexture?.width != width || depthTexture?.height != height {
-            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: .depth32Float, width: width, height: height, mipmapped: false)
-            if samples > 1 {
-                descriptor.textureType = .type2DMultisample
-                descriptor.sampleCount = samples
-            }
-            descriptor.storageMode = .private
-            descriptor.usage = .renderTarget
-            depthTexture = device.makeTexture(descriptor: descriptor)
-            if samples > 1 {
-                descriptor.pixelFormat = .bgra8Unorm
-                colorTexture = device.makeTexture(descriptor: descriptor)
-            }
-        }
+        ensureRenderTargets(width: width, height: height)
         guard let depthTexture else { return }
         let pass = MTLRenderPassDescriptor()
         if samples > 1 {
@@ -250,8 +342,6 @@ private final class PaperMeshRenderer {
         pass.depthAttachment.loadAction = .clear
         pass.depthAttachment.storeAction = .dontCare
         guard let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
-        // Reuse shared storage without overwriting vertices still in flight.
-        guard available.wait(timeout: .now()) == .success else { encoder.endEncoding(); return }
         command.addCompletedHandler { [available] _ in available.signal() }
         let buffer = meshBuffers[frameIndex]
         frameIndex = (frameIndex + 1) % meshBuffers.count
@@ -275,6 +365,7 @@ private final class PaperMeshRenderer {
                                       indexType: .uint16, indexBuffer: indexBuffer, indexBufferOffset: 0)
         encoder.endEncoding()
         command.present(drawable)
+        submitted = true
         command.commit()
     }
 

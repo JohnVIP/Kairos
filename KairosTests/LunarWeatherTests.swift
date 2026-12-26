@@ -52,6 +52,7 @@ final class LunarWeatherTests: XCTestCase {
     func testForecastParsingAndTemperatureUnits() throws {
         let json = """
         {
+          "timezone": "Asia/Shanghai",
           "current": {
             "time": "2026-12-25T14:00",
             "temperature_2m": 3.4,
@@ -78,6 +79,7 @@ final class LunarWeatherTests: XCTestCase {
         XCTAssertEqual(today.condition.label, "晴")
         XCTAssertEqual(today.condition.symbolName, "sun.max")
         XCTAssertEqual(today.currentTempC, 3.4)
+        XCTAssertEqual(today.updatedAt, ISO8601DateFormatter().date(from: "2026-12-25T06:00:00Z"))
         XCTAssertEqual(today.humidity, 42)
         XCTAssertEqual(today.precipitationProbability, 5)
 
@@ -153,10 +155,16 @@ final class LunarWeatherTests: XCTestCase {
     func testWeatherRepositoryOfflineFallbackAndRangeCheck() {
         let path = FileManager.default.temporaryDirectory
             .appendingPathComponent("kairos-weather-\(UUID().uuidString).json")
-        let repo = WeatherRepository(cacheURL: path)
-        let today = CivilDate(year: 2026, month: 12, day: 25)
+        defer { try? FileManager.default.removeItem(at: path) }
+        let suite = "kairos.weather.offline.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = SettingsStore(defaults: defaults)
+        store.weatherMode = .automatic
+        let repo = WeatherRepository(cacheURL: path, useCoreLocation: false, settings: store)
+        let today = CivilDate.today()
         let location = WeatherLocation(name: "北京", region: "北京市", country: "中国",
-                                       latitude: 39.9042, longitude: 116.4074, isAutomatic: false)
+                                       latitude: 39.9042, longitude: 116.4074, isAutomatic: true)
         let weather = DailyWeather(date: today.description, weatherCode: 0, tempMaxC: 6, tempMinC: -4,
                                    precipitationProbability: 5, currentTempC: 3, apparentTempC: 0,
                                    humidity: 38, windSpeedKmh: 9, updatedAt: Date())
@@ -172,7 +180,8 @@ final class LunarWeatherTests: XCTestCase {
         }
 
         repo.apply(days: [], location: location, success: false)
-        if case .available(_, _, _, let offline) = repo.state(for: today, today: today) {
+        if case .available(_, _, let live, let offline) = repo.state(for: today, today: today) {
+            XCTAssertFalse(live)
             XCTAssertTrue(offline)
         } else {
             XCTFail("Failed refresh should preserve cached weather")
@@ -180,6 +189,64 @@ final class LunarWeatherTests: XCTestCase {
 
         XCTAssertEqual(repo.state(for: today.adding(days: 30), today: today), .outOfRange)
         XCTAssertEqual(repo.state(for: today.adding(days: -60), today: today), .outOfRange)
+    }
+
+    func testWeatherCacheExpiresAndFollowsCitySelection() {
+        let suite = "kairos.weather.cache.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(suite).json")
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: path)
+        }
+        let store = SettingsStore(defaults: defaults)
+        let city = WeatherLocation(name: "北京", latitude: 39.9, longitude: 116.4, isAutomatic: false)
+        let other = WeatherLocation(name: "杭州", latitude: 30.3, longitude: 120.2, isAutomatic: false)
+        store.weatherLocation = city
+        let today = CivilDate.today()
+        let old = DailyWeather(date: today.description, weatherCode: 0, tempMaxC: 6, tempMinC: -4,
+                               currentTempC: 3, updatedAt: Date().addingTimeInterval(-3600))
+        let repo = WeatherRepository(cacheURL: path, useCoreLocation: false, settings: store)
+        repo.apply(days: [old], location: city, success: true)
+        let reloaded = WeatherRepository(cacheURL: path, useCoreLocation: false, settings: store)
+        XCTAssertEqual(reloaded.state(for: today, today: today),
+                       .available(old, location: city, isLiveToday: false, offline: true))
+
+        store.weatherLocation = other
+        XCTAssertEqual(repo.activeLocation, other)
+        XCTAssertEqual(repo.state(for: today, today: today), .loading)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path.path))
+
+        repo.apply(days: [old], location: other, success: true)
+        store.weatherLocation = nil
+        store.weatherMode = .automatic
+        let automatic = WeatherRepository(cacheURL: path, useCoreLocation: false, settings: store)
+        XCTAssertNil(automatic.activeLocation)
+        XCTAssertEqual(automatic.state(for: today, today: today), .loading)
+        XCTAssertEqual(repo.state(for: today, today: today), .loading)
+        XCTAssertNil(repo.activeLocation)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path.path))
+    }
+
+    func testUnconfiguredHiddenAndManualWithoutCityDoNotStartWeatherRequests() {
+        let suite = "kairos.weather.mode.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = SettingsStore(defaults: defaults)
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        let repo = WeatherRepository(cacheURL: path, useCoreLocation: false, settings: store)
+        let today = CivilDate.today()
+        repo.refresh(force: true)
+        XCTAssertEqual(repo.state(for: today, today: today), .needsSetup)
+        XCTAssertFalse(repo.isRefreshing)
+        repo.configure(.manual)
+        XCTAssertEqual(repo.state(for: today, today: today), .needsSetup)
+        XCTAssertFalse(repo.isRefreshing)
+        repo.configure(.hidden)
+        repo.refresh(force: true)
+        XCTAssertEqual(repo.state(for: today, today: today), .hidden)
+        XCTAssertFalse(repo.isRefreshing)
+        XCTAssertEqual(SettingsStore(defaults: defaults).weatherMode, .hidden)
     }
 
     func testSettingsPersistTemperatureUnitAndWeatherLocation() {
@@ -196,5 +263,85 @@ final class LunarWeatherTests: XCTestCase {
         XCTAssertEqual(reloaded.temperatureUnit, .fahrenheit)
         XCTAssertEqual(reloaded.weatherLocation, city)
         defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testWeatherModePersistsAcrossRestartAndRecoversAfterManualSelection() {
+        let suite = "kairos.weather.restart.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(suite).json")
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 1
+        let session = URLSession(configuration: config)
+        defer {
+            session.invalidateAndCancel()
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: path)
+        }
+        let store = SettingsStore(defaults: defaults)
+        store.weatherMode = .automatic
+        let repo = WeatherRepository(cacheURL: path, session: session, useCoreLocation: false, settings: store)
+        let today = CivilDate.today()
+
+        // Simulate automatic mode failing (e.g. location permission denied + offline), then user picks city manually.
+        let dummy = WeatherLocation(name: "上海", latitude: 31.2, longitude: 121.4, isAutomatic: true)
+        repo.apply(days: [], location: dummy, success: false)
+        XCTAssertEqual(repo.state(for: today, today: today), .unavailable)
+
+        let manual = WeatherLocation(name: "杭州", region: "浙江省", country: "中国",
+                                     latitude: 30.2741, longitude: 120.1551, isAutomatic: false)
+        repo.setLocation(manual)
+        XCTAssertEqual(SettingsStore(defaults: defaults).weatherMode, .manual)
+        XCTAssertEqual(SettingsStore(defaults: defaults).weatherLocation, manual)
+        XCTAssertEqual(repo.activeLocation, manual)
+
+        // Switching to hidden persists across restart and never starts requests.
+        repo.configure(.hidden)
+        let restarted = WeatherRepository(cacheURL: path, session: session, useCoreLocation: false, settings: SettingsStore(defaults: defaults))
+        restarted.refresh(force: true)
+        XCTAssertEqual(restarted.state(for: today, today: today), .hidden)
+        XCTAssertFalse(restarted.isRefreshing)
+    }
+
+    func testWeatherColumnLayoutPreservesCityAndTempAcrossEdgeCases() {
+        let now = Date()
+        let extremeCold = DailyWeather(date: "2026-12-25", weatherCode: 99, tempMaxC: -6, tempMinC: -18,
+                                       currentTempC: -14, updatedAt: now)
+        let extremeHot = DailyWeather(date: "2026-07-20", weatherCode: 1, tempMaxC: 42.2, tempMinC: 36.7,
+                                      currentTempC: 40.0, updatedAt: now)
+        let longCN = WeatherLocation(name: "克孜勒苏柯尔克孜", region: "新疆", country: "中国",
+                                     latitude: 39.7, longitude: 76.1, isAutomatic: false)
+        let longEN = WeatherLocation(name: "San Francisco", region: "California", country: "USA",
+                                     latitude: 37.77, longitude: -122.41, isAutomatic: false)
+
+        // Long Chinese city + negative temperatures + live today.
+        let coldLive = PaperPainter.weatherColumnLayout(
+            weather: extremeCold, location: longCN, unit: .celsius, isLiveToday: true, offline: false
+        )
+        XCTAssertEqual(coldLive.tempText, "-14°C")
+        XCTAssertGreaterThanOrEqual(coldLive.cityWidth, 52)
+        XCTAssertEqual(coldLive.rightText, "-18°/-6°")
+        XCTAssertTrue(["雷暴冰雹", "雷暴", ""].contains(coldLive.conditionText))
+
+        // 3-digit Fahrenheit non-live (high temperature must keep "高 " prefix so high vs live is never confused).
+        let hotFNonLive = PaperPainter.weatherColumnLayout(
+            weather: extremeHot, location: longEN, unit: .fahrenheit, isLiveToday: false, offline: false
+        )
+        XCTAssertEqual(hotFNonLive.tempText, "高 108°F")
+        XCTAssertGreaterThanOrEqual(hotFNonLive.cityWidth, 52)
+        XCTAssertEqual(hotFNonLive.rightText, "98°/108°")
+        XCTAssertTrue(["晴间多云", "多云", ""].contains(hotFNonLive.conditionText))
+
+        // Offline/cached state always surfaces "缓存" and preserves minimum city width.
+        let cachedCold = PaperPainter.weatherColumnLayout(
+            weather: extremeCold, location: longCN, unit: .celsius, isLiveToday: false, offline: true
+        )
+        XCTAssertTrue(cachedCold.tempText.hasPrefix("高 "))
+        XCTAssertTrue(cachedCold.rightText.contains("缓存"))
+        XCTAssertGreaterThanOrEqual(cachedCold.cityWidth, 52)
+
+        // Condition shortening mapping.
+        XCTAssertEqual(PaperPainter.shortConditionLabel("晴间多云"), "多云")
+        XCTAssertEqual(PaperPainter.shortConditionLabel("雷暴冰雹"), "雷暴")
+        XCTAssertEqual(PaperPainter.shortConditionLabel("强阵雨"), "阵雨")
     }
 }

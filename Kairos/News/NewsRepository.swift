@@ -37,6 +37,54 @@ final class NewsRepository {
         load()
     }
 
+    var nextRetryDate: Date? {
+        let now = Date()
+        return lock.withLock {
+            let nextSource = Feed.allCases.map { feedStatus[$0]?.retryAfter ?? .distantPast }.min() ?? .distantPast
+            let nextRequest = max(nextSource, lastAttempt?.addingTimeInterval(60) ?? .distantPast)
+            return nextRequest > now ? nextRequest : nil
+        }
+    }
+
+    var partialRetryDate: Date? {
+        let now = Date()
+        return lock.withLock {
+            let failedRetries = Feed.allCases.compactMap { feed -> Date? in
+                guard let status = feedStatus[feed], status.failures > 0, let retry = status.retryAfter, retry > now else { return nil }
+                return retry
+            }
+            return failedRetries.min()
+        }
+    }
+
+    var updateStatus: String? {
+        let now = Date()
+        return lock.withLock {
+            let nextSource = Feed.allCases.map { feedStatus[$0]?.retryAfter ?? .distantPast }.min() ?? .distantPast
+            let nextRequest = max(nextSource, lastAttempt?.addingTimeInterval(60) ?? .distantPast)
+            let failedRetries = Feed.allCases.compactMap { feed -> Date? in
+                guard let status = feedStatus[feed], status.failures > 0, let retry = status.retryAfter, retry > now else { return nil }
+                return retry
+            }
+            return FeedBackoff.updateStatus(
+                lastSuccess: lastSuccess,
+                retryAt: nextRequest,
+                partialRetryAt: failedRetries.min(),
+                now: now
+            )
+        }
+    }
+
+    var isRefreshing: Bool { lock.withLock { requestID != nil } }
+
+    var refreshSummary: String {
+        lock.withLock {
+            if lastFailure != nil { return "AI 来源暂不可用" }
+            if feedStatus.values.contains(where: { $0.failures > 0 }) { return "部分 AI 来源未更新" }
+            return lastSuccess == nil ? "AI 核对已取消" : "AI 事件已核对"
+        }
+    }
+
     func state(for day: CivilDate, today: CivilDate) -> PageContentState {
         if day > today { return .future }
         let (page, checked, failed, unavailable, partial) = lock.withLock {
@@ -74,19 +122,19 @@ final class NewsRepository {
         case .event(let event, _, let status):
             return (event.tag, event.title, status)
         case .waiting:
-            return ("AI", "正在核对今日 AI 事件…", "正在检查项目的官方发行记录")
+            return ("AI", "正在核对今日发行…", "PyTorch · Transformers · vLLM")
         case .future:
-            return ("未至", "等这一天到来", "未来日期不生成事件")
+            return ("未至", "等这一天到来", "发布后再来看看")
         case .emptyToday:
-            return ("AI", "今天暂无符合条件的 AI 事件", "已核对项目的官方发行记录")
+            return ("AI", "今日暂无重要正式发行", "已核对三个官方项目")
         case .partiallyChecked:
-            return ("AI", "已核对的项目暂无 AI 事件", "部分来源尚未完成核对")
+            return ("AI", "已核对项目暂无新发行", "部分来源暂不可用 · 点此查看")
         case .emptyHistory:
-            return ("记录", "暂无这一天的 AI 事件", "没有可核对的当日来源")
+            return ("记录", "暂无这一天的发行记录", "仅保留近期官方发行")
         case .removed(let removal):
-            return ("记录更新", removal.reason.title, "USGS · 来源更新于 \(Self.timeText(removal.revision))")
+            return ("记录更新", removal.reason.title, "来源更新于 \(Self.timeText(removal.revision))")
         case .offlineEmpty:
-            return ("离线", "离线，暂无该日记录", "日期仍可翻看")
+            return ("离线", "暂无法连接发行来源", "点此查看重试时间")
         }
     }
 

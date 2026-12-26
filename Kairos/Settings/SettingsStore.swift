@@ -89,24 +89,56 @@ struct DisplayCalibration: Equatable {
     var pointsPerMillimeter: CGFloat
 }
 
+enum BottomCardMode: String, CaseIterable {
+    case dailyTodo
+    case aiEvents
+
+    var title: String {
+        switch self {
+        case .dailyTodo: return "每日待办（含日签兜底）"
+        case .aiEvents: return "每日 AI 事件"
+        }
+    }
+}
+
 struct PaperLook: Equatable {
     var dark: Bool
     var festivalEnabled: Bool
     var weekStartsOnMonday: Bool
     var temperatureUnit: TemperatureUnit = .celsius
+    var bottomCardMode: BottomCardMode = .dailyTodo
+    var theatreEnabled = false
+    var hasMail = false
 
     static func current(systemDark: Bool, settings: SettingsStore = .shared) -> PaperLook {
         PaperLook(
             dark: settings.appearance.resolvedDark(systemDark: systemDark),
             festivalEnabled: settings.festivalEnabled,
             weekStartsOnMonday: settings.weekStart == .monday,
-            temperatureUnit: settings.temperatureUnit
+            temperatureUnit: settings.temperatureUnit,
+            bottomCardMode: settings.bottomCardMode,
+            theatreEnabled: settings.theatreEnabled,
+            hasMail: LetterBox.shared.arrivals(on: .today()) > 0
         )
     }
 }
 
 extension Notification.Name {
     static let kairosSettingsDidChange = Notification.Name("kairosSettingsDidChange")
+}
+
+enum WeatherMode: String, CaseIterable {
+    case automatic
+    case manual
+    case hidden
+
+    var title: String {
+        switch self {
+        case .automatic: return "自动定位"
+        case .manual: return "手动选城"
+        case .hidden: return "隐藏天气"
+        }
+    }
 }
 
 final class SettingsStore {
@@ -165,6 +197,26 @@ final class SettingsStore {
     var temperatureUnit: TemperatureUnit {
         get { TemperatureUnit(rawValue: defaults.string(forKey: "temperatureUnit") ?? "") ?? .celsius }
         set { set(newValue.rawValue, forKey: "temperatureUnit") }
+    }
+
+    var theatreEnabled: Bool {
+        get { (defaults.object(forKey: "theatreEnabled") as? Bool) ?? true }
+        set { set(newValue, forKey: "theatreEnabled") }
+    }
+
+    var bottomCardMode: BottomCardMode {
+        get { BottomCardMode(rawValue: defaults.string(forKey: "bottomCardMode") ?? "") ?? .dailyTodo }
+        set { set(newValue.rawValue, forKey: "bottomCardMode") }
+    }
+
+    var weatherMode: WeatherMode? {
+        get {
+            if let raw = defaults.string(forKey: "weatherMode"), let mode = WeatherMode(rawValue: raw) { return mode }
+            return weatherLocation == nil ? nil : .manual
+        }
+        set {
+            if let newValue { set(newValue.rawValue, forKey: "weatherMode") }
+        }
     }
 
     var weatherLocation: WeatherLocation? {
@@ -262,7 +314,9 @@ enum CalendarLayout {
     static func windowSize(for size: CalendarSize, on screen: NSScreen?, calibration: DisplayCalibration? = nil) -> NSSize {
         let visible = screen?.visibleFrame.size ?? NSSize(width: 1280, height: 800)
         let medium = mediumSceneSize(calibration: calibration)
-        var scale = min(size.scale, (visible.height * 0.80) / medium.height)
+        // A 200 pt detail card needs room for the paper margins at every size.
+        let minimumWidth: CGFloat = 224
+        var scale = min(max(size.scale, minimumWidth / medium.width), (visible.height * 0.80) / medium.height)
         scale = min(scale, (visible.width * 0.92) / medium.width)
         return NSSize(width: (medium.width * scale).rounded(), height: (medium.height * scale).rounded())
     }
@@ -272,7 +326,7 @@ enum CalendarLayout {
         let window = windowSize(for: size, on: screen, calibration: calibration)
         let requested = size.scale
         let actual = window.width / medium.width
-        return (requested, actual, actual + 0.001 < requested)
+        return (requested, actual, abs(window.width - medium.width * requested) > 0.5)
     }
 
     static func paperWidthPoints(windowWidth: CGFloat) -> CGFloat {
@@ -280,8 +334,8 @@ enum CalendarLayout {
     }
 
     static func estimatedPointsPerMillimeter(screen: NSScreen) -> CGFloat? {
-        guard let value = screen.deviceDescription[NSDeviceDescriptionKey("NSDeviceSize")] as? NSValue else { return nil }
-        let millimeters = value.sizeValue
+        guard let display = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return nil }
+        let millimeters = CGDisplayScreenSize(display.uint32Value)
         guard millimeters.width > 1, screen.frame.width > 1 else { return nil }
         return screen.frame.width / millimeters.width
     }

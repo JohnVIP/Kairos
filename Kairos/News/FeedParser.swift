@@ -304,7 +304,7 @@ enum AIReleaseFeed {
             let kind = majorRelease ? "主要版本" : "功能版本"
             return DailyEvent(
                 id: "ai:\(project.rawValue):\(version)", tag: "AI", title: "\(project.projectName) \(version) 正式发布",
-                summary: "\(project.projectName) 正式发布 \(version)，这是一个\(kind)。该项目是\(project.description) 本条以项目官方发行记录的发布时间归档，具体更新可查看发行说明。",
+                summary: "这是 \(project.projectName) 的\(kind)。\(project.description) 具体改动见官方发行说明。",
                 occurredDate: CivilDate.today(calendar: calendar, now: publishedAt).description,
                 publishedAt: publishedAt, occurredAt: publishedAt,
                 source: NewsSource(publisher: project.publisher, url: release.url, publishedAt: publishedAt),

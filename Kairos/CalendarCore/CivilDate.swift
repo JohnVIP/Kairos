@@ -20,10 +20,31 @@ struct CivilDate: Hashable, Comparable, Codable, CustomStringConvertible {
         return CivilDate(year: parts.year ?? 1970, month: parts.month ?? 1, day: parts.day ?? 1)
     }
 
+    var firstOfMonth: CivilDate {
+        CivilDate(year: year, month: month, day: 1)
+    }
+
     func adding(days: Int, calendar: Calendar = .kairos) -> CivilDate {
         let start = noonDate(calendar: calendar)
         let next = calendar.date(byAdding: .day, value: days, to: start) ?? start
         return CivilDate.today(calendar: calendar, now: next)
+    }
+
+    func adding(months: Int, calendar: Calendar = .kairos) -> CivilDate {
+        let start = noonDate(calendar: calendar)
+        let next = calendar.date(byAdding: .month, value: months, to: start) ?? start
+        return CivilDate.today(calendar: calendar, now: next)
+    }
+
+    func monthGridDays(monday: Bool, calendar: Calendar = .kairos) -> [CivilDate] {
+        let first = firstOfMonth
+        let gridStart = first.startOfWeek(monday: monday, calendar: calendar)
+        let nextMonthFirst = first.adding(months: 1, calendar: calendar)
+        let lastOfMonth = nextMonthFirst.adding(days: -1, calendar: calendar)
+        let lastWeekStart = lastOfMonth.startOfWeek(monday: monday, calendar: calendar)
+        let lastCell = lastWeekStart.adding(days: 6, calendar: calendar)
+        let total = max(28, gridStart.days(until: lastCell, calendar: calendar) + 1)
+        return (0..<total).map { gridStart.adding(days: $0, calendar: calendar) }
     }
 
     func days(until other: CivilDate, calendar: Calendar = .kairos) -> Int {
