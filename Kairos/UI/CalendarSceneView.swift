@@ -160,6 +160,13 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         prints.frame = bounds
         prints.onClose = { [weak self] in self?.restoreFocusAfterOverlayClose() }
         detail.onOpenPrints = { [weak self] in self?.openPrints() }
+        detail.onSelectDay = { [weak self] day in
+            guard let self, day != self.store.viewingDay else { return }
+            self.store.show(day)
+            self.engine.jump(to: day)
+            self.refreshStatic()
+            self.onDayChange?(day)
+        }
         addSubview(prints)
 
         refreshStatic()

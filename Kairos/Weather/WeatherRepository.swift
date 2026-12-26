@@ -106,6 +106,35 @@ final class WeatherRepository {
         return .outOfRange
     }
 
+    func nearbyForecast(around day: CivilDate, today: CivilDate, maxDays: Int = 5) -> [(day: CivilDate, weather: DailyWeather)] {
+        guard maxDays > 0, settings.weatherMode != .hidden else { return [] }
+        return lock.withLock {
+            synchronizeLocationLocked()
+            let loc = preferredLocation ?? location
+            guard loc != nil, loc == location else { return [] }
+            let startOffset = day == today ? 0 : -1
+            let candidateOffsets = Array(startOffset..<(startOffset + maxDays))
+            var result: [(day: CivilDate, weather: DailyWeather)] = []
+            for offset in candidateOffsets {
+                let target = day.adding(days: offset)
+                if let item = days[target.description] {
+                    result.append((target, item))
+                }
+            }
+            if result.count < maxDays {
+                // If viewing near the right edge of forecast, slide window left to fill up to maxDays.
+                let earliest = result.first?.day ?? day
+                for back in 1...maxDays where result.count < maxDays {
+                    let target = earliest.adding(days: -back)
+                    if let item = days[target.description], !result.contains(where: { $0.day == target }) {
+                        result.insert((target, item), at: 0)
+                    }
+                }
+            }
+            return result
+        }
+    }
+
     func refresh(force: Bool = false, calendar: Calendar = .kairos) {
         let now = Date()
         let pending: (UUID, WeatherLocation?)? = lock.withLock {

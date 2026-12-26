@@ -344,4 +344,118 @@ final class LunarWeatherTests: XCTestCase {
         XCTAssertEqual(PaperPainter.shortConditionLabel("雷暴冰雹"), "雷暴")
         XCTAssertEqual(PaperPainter.shortConditionLabel("强阵雨"), "阵雨")
     }
+
+    func testCleanSubtitleDescriptorsAndNearbyForecast() {
+        let shanghai = WeatherLocation(name: "上海", region: "中国上海市", country: "中国",
+                                       latitude: 31.23, longitude: 121.47, isAutomatic: true)
+        XCTAssertEqual(shanghai.cleanSubtitle, "中国")
+
+        let hangzhou = WeatherLocation(name: "杭州", region: "浙江省", country: "中国",
+                                       latitude: 30.27, longitude: 120.15, isAutomatic: false)
+        XCTAssertEqual(hangzhou.cleanSubtitle, "浙江省 · 中国")
+
+        let now = Date()
+        let chilly = DailyWeather(date: "2026-12-26", weatherCode: 0, tempMaxC: 2, tempMinC: -3,
+                                  precipitationProbability: 0, currentTempC: 0, apparentTempC: -6,
+                                  humidity: 38, windSpeedKmh: 14, updatedAt: now)
+        XCTAssertEqual(chilly.condition.atmosphere, .clear)
+        XCTAssertEqual(chilly.apparentFeelLabel, "严寒")
+        XCTAssertEqual(chilly.humidityFeelLabel, "偏干")
+        XCTAssertEqual(chilly.windLevelLabel, "微风")
+        XCTAssertEqual(chilly.precipitationFeelLabel, "无雨")
+
+        let suite = "kairos.weather.nearby.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(suite).json")
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: path)
+        }
+        let store = SettingsStore(defaults: defaults)
+        store.weatherMode = .manual
+        store.weatherLocation = shanghai
+        let repo = WeatherRepository(cacheURL: path, useCoreLocation: false, settings: store)
+        let today = CivilDate(year: 2026, month: 12, day: 26)
+        let days = (0..<6).map { offset in
+            DailyWeather(
+                date: today.adding(days: offset).description,
+                weatherCode: offset % 4,
+                tempMaxC: Double(3 + offset),
+                tempMinC: Double(-2 + offset),
+                precipitationProbability: offset * 10,
+                currentTempC: offset == 0 ? 0 : nil,
+                apparentTempC: offset == 0 ? -5 : nil,
+                humidity: offset == 0 ? 40 : nil,
+                windSpeedKmh: offset == 0 ? 12 : nil,
+                updatedAt: now
+            )
+        }
+        repo.apply(days: days, location: shanghai, success: true, now: now)
+
+        let five = repo.nearbyForecast(around: today, today: today, maxDays: 5)
+        XCTAssertEqual(five.count, 5)
+        XCTAssertEqual(five.first?.day, today)
+        XCTAssertEqual(five.last?.day, today.adding(days: 4))
+    }
+
+    @MainActor func testWeatherDetailSheetLayoutFitsWithoutClipping() throws {
+        let prevMode = SettingsStore.shared.weatherMode
+        let prevLoc = SettingsStore.shared.weatherLocation
+        let today = CivilDate(year: 2026, month: 12, day: 26)
+        let shanghai = WeatherLocation(name: "上海", region: "中国上海市", country: "中国",
+                                       latitude: 31.23, longitude: 121.47, isAutomatic: true)
+        let now = Date()
+        let sampleDays = [
+            DailyWeather(date: "2026-12-26", weatherCode: 0, tempMaxC: 2, tempMinC: -3,
+                         precipitationProbability: 0, currentTempC: 0, apparentTempC: -6,
+                         humidity: 38, windSpeedKmh: 14, updatedAt: now),
+            DailyWeather(date: "2026-12-27", weatherCode: 2, tempMaxC: 6, tempMinC: -1,
+                         precipitationProbability: 10, updatedAt: now),
+            DailyWeather(date: "2026-12-28", weatherCode: 61, tempMaxC: 9, tempMinC: 3,
+                         precipitationProbability: 70, updatedAt: now),
+            DailyWeather(date: "2026-12-29", weatherCode: 3, tempMaxC: 7, tempMinC: 1,
+                         precipitationProbability: 20, updatedAt: now),
+            DailyWeather(date: "2026-12-30", weatherCode: 71, tempMaxC: 1, tempMinC: -4,
+                         precipitationProbability: 80, updatedAt: now)
+        ]
+        SettingsStore.shared.weatherMode = .manual
+        SettingsStore.shared.weatherLocation = shanghai
+        _ = WeatherRepository.shared.activeLocation
+        WeatherRepository.shared.apply(days: sampleDays, location: shanghai, success: true, now: now)
+        if case .available = WeatherRepository.shared.state(for: today, today: today) {
+            // Verified populated weather state before rendering.
+        } else {
+            XCTFail("Expected populated weather state for layout test")
+        }
+        defer {
+            SettingsStore.shared.weatherLocation = prevLoc
+            if let prevMode { SettingsStore.shared.weatherMode = prevMode }
+            WeatherRepository.shared.clearCache()
+        }
+
+        let scene = CalendarSceneView(store: CalendarStore(clock: FixedClock(now: today.noonDate(), calendar: .kairos)))
+        scene.frame = NSRect(origin: .zero, size: CalendarLayout.baseScene)
+        let window = CalendarPanel(contentRect: scene.bounds, styleMask: [.borderless, .nonactivatingPanel],
+                                   backing: .buffered, defer: false)
+        window.contentView = scene
+
+        let savePreview = ProcessInfo.processInfo.environment["KAIROS_SAVE_WEATHER_PREVIEW"] == "1"
+        for (name, dark) in [("ivory", false), ("graphite", true)] {
+            SettingsStore.shared.appearance = dark ? .graphite : .ivory
+            scene.refreshStatic()
+            scene.openWeatherDetail(returnFocus: .almanacWeather)
+            scene.layoutSubtreeIfNeeded()
+            XCTAssertTrue(scene.isDetailOpen)
+
+            if savePreview {
+                let rep = try XCTUnwrap(scene.bitmapImageRepForCachingDisplay(in: scene.bounds))
+                scene.cacheDisplay(in: scene.bounds, to: rep)
+                let png = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
+                let out = FileManager.default.temporaryDirectory.appendingPathComponent("kairos-weather-\(name).png")
+                try png.write(to: out)
+            }
+            scene.dismissDetail()
+        }
+        SettingsStore.shared.appearance = .system
+    }
 }

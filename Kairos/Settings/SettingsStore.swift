@@ -101,6 +101,34 @@ enum BottomCardMode: String, CaseIterable {
     }
 }
 
+enum StatusBarDisplayStyle: String, CaseIterable {
+    case dynamicCalendarIcon
+    case appIcon
+    case appName
+    case dayNumber
+    case fullDate
+    case lunar
+    case weather
+    case iconAndWeather
+
+    var title: String {
+        switch self {
+        case .dynamicCalendarIcon: return "动态日历图标"
+        case .appIcon: return "应用图标（知时）"
+        case .appName: return "应用名称（知时）"
+        case .dayNumber: return "仅当日数字"
+        case .fullDate: return "完整日期"
+        case .lunar: return "农历 / 节气"
+        case .weather: return "当日天气"
+        case .iconAndWeather: return "图标 + 天气"
+        }
+    }
+
+    var usesWeather: Bool {
+        self == .weather || self == .iconAndWeather
+    }
+}
+
 struct PaperLook: Equatable {
     var dark: Bool
     var festivalEnabled: Bool
@@ -207,6 +235,11 @@ final class SettingsStore {
     var bottomCardMode: BottomCardMode {
         get { BottomCardMode(rawValue: defaults.string(forKey: "bottomCardMode") ?? "") ?? .dailyTodo }
         set { set(newValue.rawValue, forKey: "bottomCardMode") }
+    }
+
+    var statusBarStyle: StatusBarDisplayStyle {
+        get { StatusBarDisplayStyle(rawValue: defaults.string(forKey: "statusBarStyle") ?? "") ?? .dynamicCalendarIcon }
+        set { set(newValue.rawValue, forKey: "statusBarStyle") }
     }
 
     var weatherMode: WeatherMode? {

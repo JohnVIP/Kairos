@@ -11,6 +11,8 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
     private let festivalToggle = NSButton(checkboxWithTitle: "节日使用特别纸色", target: nil, action: nil)
     private let sizePopup = NSPopUpButton()
     private let bottomCardPopup = NSPopUpButton()
+    private let statusBarPopup = NSPopUpButton()
+    private let statusBarHintLabel = NSTextField(wrappingLabelWithString: "")
     private let weekPopup = NSPopUpButton()
     private let refreshPopup = NSPopUpButton()
     private let weatherModePopup = NSPopUpButton()
@@ -27,7 +29,7 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
     private let sourceLabel = NSTextField(wrappingLabelWithString: "")
 
     private var wrappingLabels: [NSTextField] {
-        [scaleLabel, estimateLabel, motionLabel, calibrationFeedback, loginFeedback, sourceLabel, cityStatusLabel, cityFeedback]
+        [statusBarHintLabel, scaleLabel, estimateLabel, motionLabel, calibrationFeedback, loginFeedback, sourceLabel, cityStatusLabel, cityFeedback]
     }
 
     init(desktop: DesktopWindowController) {
@@ -103,10 +105,12 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         appearancePopup.addItems(withTitles: AppearancePreference.allCases.map(\.title))
         sizePopup.addItems(withTitles: CalendarSize.allCases.map(\.title))
         bottomCardPopup.addItems(withTitles: BottomCardMode.allCases.map(\.title))
+        statusBarPopup.addItems(withTitles: StatusBarDisplayStyle.allCases.map(\.title))
+        statusBarPopup.setAccessibilityLabel("状态栏显示")
         weekPopup.addItems(withTitles: WeekStart.allCases.map(\.title))
         refreshPopup.addItems(withTitles: RefreshInterval.allCases.map(\.title))
         temperaturePopup.addItems(withTitles: TemperatureUnit.allCases.map(\.title))
-        [appearancePopup, sizePopup, bottomCardPopup, weekPopup, refreshPopup, temperaturePopup].forEach {
+        [appearancePopup, sizePopup, bottomCardPopup, statusBarPopup, weekPopup, refreshPopup, temperaturePopup].forEach {
             $0.target = self
             $0.action = #selector(changed)
         }
@@ -145,6 +149,8 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         stack.addArrangedSubview(festivalToggle)
         stack.addArrangedSubview(row("尺寸", sizePopup))
         stack.addArrangedSubview(row("底部卡片", bottomCardPopup))
+        stack.addArrangedSubview(row("状态栏显示", statusBarPopup))
+        stack.addArrangedSubview(statusBarHintLabel)
         stack.addArrangedSubview(section("天气"))
         stack.addArrangedSubview(row("显示方式", weatherModePopup))
         stack.addArrangedSubview(row("温度单位", temperaturePopup))
@@ -168,7 +174,7 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         stack.addArrangedSubview(section("AI 事件来源"))
         stack.addArrangedSubview(sourceLabel)
 
-        [cityFeedback, calibrationFeedback, loginFeedback].forEach { $0.isHidden = true }
+        [statusBarHintLabel, cityFeedback, calibrationFeedback, loginFeedback].forEach { $0.isHidden = true }
         wrappingLabels.forEach {
             $0.font = .systemFont(ofSize: 12)
             $0.textColor = .secondaryLabelColor
@@ -207,6 +213,8 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         appearancePopup.selectItem(at: AppearancePreference.allCases.firstIndex(of: settings.appearance) ?? 0)
         sizePopup.selectItem(at: CalendarSize.allCases.firstIndex(of: settings.size) ?? 1)
         bottomCardPopup.selectItem(at: BottomCardMode.allCases.firstIndex(of: settings.bottomCardMode) ?? 0)
+        statusBarPopup.selectItem(at: StatusBarDisplayStyle.allCases.firstIndex(of: settings.statusBarStyle) ?? 0)
+        updateStatusBarHint()
         weekPopup.selectItem(at: WeekStart.allCases.firstIndex(of: settings.weekStart) ?? 0)
         refreshPopup.selectItem(at: RefreshInterval.allCases.firstIndex(of: settings.refreshInterval) ?? 1)
         refreshPopup.isEnabled = settings.bottomCardMode == .aiEvents
@@ -265,6 +273,21 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         } else {
             cityStatusLabel.stringValue = mode == .manual ? "请搜索并选择一个城市。" : "正在确定天气城市。"
         }
+        updateStatusBarHint()
+    }
+
+    private func updateStatusBarHint() {
+        let settings = SettingsStore.shared
+        let style = settings.statusBarStyle
+        let mode = settings.weatherMode ?? .hidden
+        let weatherUnready = mode == .hidden || (mode == .manual && settings.weatherLocation == nil)
+        if style.usesWeather && weatherUnready {
+            statusBarHintLabel.stringValue = "当前未启用天气，状态栏将自动回退显示动态日历图标。"
+            statusBarHintLabel.isHidden = false
+        } else {
+            statusBarHintLabel.stringValue = ""
+            statusBarHintLabel.isHidden = true
+        }
     }
 
     @objc private func changed() {
@@ -273,6 +296,7 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
             settings.appearance = AppearancePreference.allCases[appearancePopup.indexOfSelectedItem]
             settings.size = CalendarSize.allCases[sizePopup.indexOfSelectedItem]
             settings.bottomCardMode = BottomCardMode.allCases[bottomCardPopup.indexOfSelectedItem]
+            settings.statusBarStyle = StatusBarDisplayStyle.allCases[statusBarPopup.indexOfSelectedItem]
             settings.weekStart = WeekStart.allCases[weekPopup.indexOfSelectedItem]
             settings.refreshInterval = RefreshInterval.allCases[refreshPopup.indexOfSelectedItem]
             settings.temperatureUnit = TemperatureUnit.allCases[temperaturePopup.indexOfSelectedItem]

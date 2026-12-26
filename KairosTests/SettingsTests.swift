@@ -78,4 +78,157 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(AppearancePreference.graphite.resolvedDark(systemDark: false))
         XCTAssertTrue(AppearancePreference.system.resolvedDark(systemDark: true))
     }
+
+    func testStatusBarStyleDefaultsToDynamicCalendarIconAndPersists() {
+        let suite = "kairos.statusbar.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let store = SettingsStore(defaults: defaults)
+        XCTAssertEqual(store.statusBarStyle, .dynamicCalendarIcon)
+        for style in StatusBarDisplayStyle.allCases {
+            store.statusBarStyle = style
+            XCTAssertEqual(SettingsStore(defaults: defaults).statusBarStyle, style)
+        }
+    }
+
+    func testStatusBarPresenterCoversAllModesAndFallbacks() throws {
+        let day = CivilDate(year: 2026, month: 12, day: 26)
+        let solstice = CivilDate(year: 2026, month: 12, day: 22)
+        let newYear = CivilDate(year: 2027, month: 1, day: 1)
+        let shanghai = WeatherLocation(name: "上海", region: "上海市", country: "中国",
+                                       latitude: 31.23, longitude: 121.47, isAutomatic: true)
+        let weather = DailyWeather(date: day.description, weatherCode: 0, tempMaxC: 2, tempMinC: -3,
+                                   precipitationProbability: 0, currentTempC: 0, apparentTempC: -6,
+                                   humidity: 38, windSpeedKmh: 14, updatedAt: Date())
+        let liveWeather = WeatherDisplayState.available(weather, location: shanghai, isLiveToday: true, offline: false)
+        let cachedWeather = WeatherDisplayState.available(weather, location: shanghai, isLiveToday: false, offline: true)
+
+        // 1. Dynamic calendar icon (default)
+        let dyn = StatusBarPresenter.content(style: .dynamicCalendarIcon, today: day, weatherState: liveWeather, temperatureUnit: .celsius)
+        XCTAssertTrue(dyn.title.isEmpty)
+        XCTAssertEqual(dyn.image?.isTemplate, true)
+        XCTAssertEqual(dyn.image?.size, StatusBarIconRenderer.iconSize)
+        XCTAssertTrue(dyn.toolTip.contains("2026年12月26日"))
+        XCTAssertTrue(dyn.toolTip.contains("上海 0°C 晴"))
+
+        // 2. App brand monochrome icon
+        let appIcon = StatusBarPresenter.content(style: .appIcon, today: day, weatherState: liveWeather, temperatureUnit: .celsius)
+        XCTAssertTrue(appIcon.title.isEmpty)
+        XCTAssertEqual(appIcon.image?.isTemplate, true)
+        XCTAssertEqual(appIcon.image?.size, StatusBarIconRenderer.iconSize)
+
+        // 3. App name
+        let name = StatusBarPresenter.content(style: .appName, today: day, weatherState: liveWeather, temperatureUnit: .celsius)
+        XCTAssertNil(name.image)
+        XCTAssertEqual(name.title, "知时")
+
+        // 4. Day number
+        let num = StatusBarPresenter.content(style: .dayNumber, today: day, weatherState: liveWeather, temperatureUnit: .celsius)
+        XCTAssertNil(num.image)
+        XCTAssertEqual(num.title, "26")
+
+        // 5. Full date
+        let full = StatusBarPresenter.content(style: .fullDate, today: day, weatherState: liveWeather, temperatureUnit: .celsius)
+        XCTAssertNil(full.image)
+        XCTAssertEqual(full.title, "12月26日 周六")
+
+        // 6. Lunar / solar term / festival
+        let lunarOrdinary = StatusBarPresenter.content(style: .lunar, today: day, weatherState: liveWeather, temperatureUnit: .celsius)
+        XCTAssertEqual(lunarOrdinary.title, "冬月十八")
+        let lunarSolstice = StatusBarPresenter.content(style: .lunar, today: solstice, weatherState: .hidden, temperatureUnit: .celsius)
+        XCTAssertEqual(lunarSolstice.title, "冬至")
+        let lunarNewYear = StatusBarPresenter.content(style: .lunar, today: newYear, weatherState: .hidden, temperatureUnit: .celsius)
+        XCTAssertEqual(lunarNewYear.title, "元旦")
+
+        // 7. Weather (Celsius, Fahrenheit, cached non-live, and hidden fallback)
+        let wxC = StatusBarPresenter.content(style: .weather, today: day, weatherState: liveWeather, temperatureUnit: .celsius)
+        XCTAssertEqual(wxC.image?.isTemplate, true)
+        XCTAssertEqual(wxC.title, "0°C")
+        XCTAssertFalse(wxC.isFallback)
+
+        let wxF = StatusBarPresenter.content(style: .weather, today: day, weatherState: liveWeather, temperatureUnit: .fahrenheit)
+        XCTAssertEqual(wxF.title, "32°F")
+
+        let wxCached = StatusBarPresenter.content(style: .weather, today: day, weatherState: cachedWeather, temperatureUnit: .celsius)
+        XCTAssertEqual(wxCached.title, "高 2°C")
+
+        let wxFallback = StatusBarPresenter.content(style: .weather, today: day, weatherState: .hidden, temperatureUnit: .celsius)
+        XCTAssertTrue(wxFallback.isFallback)
+        XCTAssertEqual(wxFallback.image?.isTemplate, true)
+        XCTAssertTrue(wxFallback.title.isEmpty)
+        XCTAssertTrue(wxFallback.toolTip.contains("天气已隐藏"))
+
+        // 8. Icon + weather (available and fallback)
+        let combo = StatusBarPresenter.content(style: .iconAndWeather, today: day, weatherState: liveWeather, temperatureUnit: .celsius)
+        XCTAssertFalse(combo.isFallback)
+        XCTAssertEqual(combo.image?.isTemplate, true)
+        XCTAssertGreaterThan(combo.image?.size.width ?? 0, 30)
+        XCTAssertEqual(combo.title, "0°C")
+
+        let comboFallback = StatusBarPresenter.content(style: .iconAndWeather, today: day, weatherState: .needsSetup, temperatureUnit: .celsius)
+        XCTAssertTrue(comboFallback.isFallback)
+        XCTAssertEqual(comboFallback.image?.size, StatusBarIconRenderer.iconSize)
+
+        // Optional visual preview contact sheet when requested.
+        if ProcessInfo.processInfo.environment["KAIROS_SAVE_STATUSBAR_PREVIEW"] == "1" {
+            let sheetSize = NSSize(width: 460, height: 112)
+            let rep = try XCTUnwrap(NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: Int(sheetSize.width * 2),
+                pixelsHigh: Int(sheetSize.height * 2),
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+            ))
+            rep.size = sheetSize
+            NSGraphicsContext.saveGraphicsState()
+            let gctx = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: rep))
+            NSGraphicsContext.current = gctx
+            let samples: [StatusBarContent] = [
+                StatusBarPresenter.content(style: .appIcon, today: day, weatherState: liveWeather, temperatureUnit: .celsius),
+                StatusBarPresenter.content(style: .dynamicCalendarIcon, today: CivilDate(year: 2027, month: 1, day: 1), weatherState: liveWeather, temperatureUnit: .celsius),
+                dyn,
+                name,
+                num,
+                full,
+                lunarOrdinary,
+                wxC,
+                combo
+            ]
+            for (row, dark) in [(0, false), (1, true)] {
+                let barRect = NSRect(x: 0, y: CGFloat(row == 0 ? 56 : 0), width: sheetSize.width, height: 56)
+                (dark ? NSColor(hex: 0x1f2321) : NSColor(hex: 0xebeae6)).setFill()
+                barRect.fill()
+                let fg: NSColor = dark ? .white : .black
+                var x: CGFloat = 14
+                let cy = barRect.midY
+                for item in samples {
+                    if let img = item.image {
+                        let tinted = NSImage(size: img.size, flipped: false) { rect in
+                            img.draw(in: rect)
+                            fg.set()
+                            rect.fill(using: .sourceAtop)
+                            return true
+                        }
+                        tinted.draw(in: NSRect(x: x, y: cy - img.size.height / 2, width: img.size.width, height: img.size.height))
+                        x += img.size.width + (item.title.isEmpty ? 0 : 4)
+                    }
+                    if !item.title.isEmpty {
+                        let attr = NSAttributedString(string: item.title, attributes: [
+                            .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular),
+                            .foregroundColor: fg
+                        ])
+                        let sz = attr.size()
+                        attr.draw(at: NSPoint(x: x, y: cy - sz.height / 2))
+                        x += sz.width
+                    }
+                    x += 14
+                }
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            let png = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
+            try png.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("kairos-statusbar-preview.png"))
+        }
+    }
 }

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-26
+
+### Added
+- Customizable menu bar display styles with a dynamic calendar icon and monochrome brand icon.
+- Redesigned weather and lunar calendar details with weather metrics and a five-day forecast.
+
 ## [0.6.1] - 2026-12-26
 
 ### Changed

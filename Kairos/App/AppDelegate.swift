@@ -148,6 +148,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         appearanceItem.submenu = appearanceMenu
         menu.addItem(appearanceItem)
+        let statusBarItem = NSMenuItem(title: "状态栏显示", action: nil, keyEquivalent: "")
+        let statusBarMenu = NSMenu()
+        for style in StatusBarDisplayStyle.allCases {
+            let item = NSMenuItem(title: style.title, action: #selector(changeStatusBarStyle(_:)), keyEquivalent: "")
+            item.representedObject = style.rawValue
+            item.state = SettingsStore.shared.statusBarStyle == style ? .on : .off
+            item.target = self
+            statusBarMenu.addItem(item)
+        }
+        statusBarItem.submenu = statusBarMenu
+        menu.addItem(statusBarItem)
         menu.addItem(.separator())
         menu.addItem(withTitle: "偏好设置…", action: #selector(openPreferences), keyEquivalent: ",")
         menu.addItem(withTitle: "使用说明…", action: #selector(showHelp), keyEquivalent: "")
@@ -205,9 +216,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.title = "知时"
         item.menu = makeContextMenu()
         statusItem = item
+        updateStatusItem()
+    }
+
+    private func updateStatusItem() {
+        guard let button = statusItem?.button else { return }
+        let today = CivilDate.today()
+        let settings = SettingsStore.shared
+        let content = StatusBarPresenter.content(
+            style: settings.statusBarStyle,
+            today: today,
+            weatherState: WeatherRepository.shared.state(for: today, today: today),
+            temperatureUnit: settings.temperatureUnit,
+            festivalEnabled: settings.festivalEnabled
+        )
+        applyStatusBarContent(content, to: button)
+    }
+
+    private func applyStatusBarContent(_ content: StatusBarContent, to button: NSStatusBarButton) {
+        button.image = content.image
+        button.imagePosition = content.image == nil ? .noImage : (content.title.isEmpty ? .imageOnly : .imageLeft)
+        button.imageHugsTitle = true
+        if content.title.isEmpty {
+            button.title = ""
+            button.attributedTitle = NSAttributedString(string: "")
+        } else {
+            let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
+            let display = content.image == nil ? content.title : " " + content.title
+            button.attributedTitle = NSAttributedString(string: display, attributes: [.font: font])
+        }
+        button.toolTip = content.toolTip
+        button.setAccessibilityLabel(content.accessibilityLabel)
     }
 
     private func updateMenus() {
@@ -253,6 +294,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let changed = desktop.store.reconcileToday()
         if changed {
             postOffice.updateDay()
+            updateStatusItem()
             if SettingsStore.shared.bottomCardMode == .aiEvents {
                 NewsRepository.shared.refresh()
             }
@@ -299,6 +341,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 } else {
                     self.feedback("天气未更新")
                 }
+            } else if let self, self.feedbackReset == nil {
+                self.updateStatusItem()
             }
             guard let scene = self?.desktop?.scene, scene.engine.isIdle else { return }
             scene.refreshStatic()
@@ -333,17 +377,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !wasTrackingNews, SettingsStore.shared.bottomCardMode == .aiEvents {
             NewsRepository.shared.refresh()
         }
+        if feedbackReset == nil {
+            updateStatusItem()
+        }
         updateMenus()
     }
 
     private func feedback(_ message: String) {
         guard let button = statusItem?.button else { return }
         feedbackReset?.cancel()
-        button.title = "知时 · " + message
+        button.image = StatusBarIconRenderer.appIcon()
+        button.imagePosition = .imageLeft
+        button.imageHugsTitle = true
+        button.attributedTitle = NSAttributedString(
+            string: " " + message,
+            attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .regular)]
+        )
         NSAccessibility.post(element: button, notification: .announcementRequested, userInfo: [
             .announcement: message, .priority: NSAccessibilityPriorityLevel.medium.rawValue
         ])
-        let reset = DispatchWorkItem { [weak button] in button?.title = "知时" }
+        let reset = DispatchWorkItem { [weak self] in
+            self?.feedbackReset = nil
+            self?.updateStatusItem()
+        }
         feedbackReset = reset
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: reset)
     }
@@ -378,6 +434,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         desktop?.scene.interruptTurn()
         PaperPainter.clearCache()
         dayChanged()
+        updateStatusItem()
         desktop?.scene.refreshStatic()
         if SettingsStore.shared.bottomCardMode == .aiEvents {
             NewsRepository.shared.refresh()
@@ -470,6 +527,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         SettingsStore.shared.appearance = appearance
     }
 
+    @objc private func changeStatusBarStyle(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let style = StatusBarDisplayStyle(rawValue: raw) else { return }
+        SettingsStore.shared.statusBarStyle = style
+    }
+
     @objc func openPreferences() { showPreferences(focusCity: false) }
 
     func openCityPreferences() { showPreferences(focusCity: true) }
@@ -513,4 +575,242 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateMenus()
     }
     @objc private func quit() { NSApp.terminate(nil) }
+}
+
+// MARK: - Status Bar Presenter & Monochrome Template Icons
+
+struct StatusBarContent {
+    let image: NSImage?
+    let title: String
+    let toolTip: String
+    let accessibilityLabel: String
+    let isFallback: Bool
+}
+
+enum StatusBarPresenter {
+    private static let weekdays = ["日", "一", "二", "三", "四", "五", "六"]
+
+    static func content(
+        style: StatusBarDisplayStyle,
+        today: CivilDate,
+        weatherState: WeatherDisplayState,
+        temperatureUnit: TemperatureUnit,
+        festivalEnabled: Bool = true
+    ) -> StatusBarContent {
+        let weekday = "周\(weekdays[today.weekday() - 1])"
+        let fullWeekday = "星期\(weekdays[today.weekday() - 1])"
+        let lunar = LunarCalendar.lunarDate(for: today)
+        let theme = PaperTheme.resolve(day: today, dark: false, festivalEnabled: festivalEnabled)
+
+        var tooltipParts = [
+            "\(today.year)年\(today.month)月\(today.day)日 \(fullWeekday)",
+            lunar.fullDescription
+        ]
+        var weatherBrief: (symbol: String, temp: String, full: String)?
+        if case .available(let weather, let location, let isLiveToday, let offline) = weatherState {
+            let tempVal = isLiveToday ? (weather.currentTempC ?? weather.tempMaxC) : weather.tempMaxC
+            let formatted = temperatureUnit.formatted(tempVal, includeUnitLetter: true)
+            let briefTemp = isLiveToday ? formatted : "高 \(formatted)"
+            let full = "\(location.displayName) \(formatted) \(weather.condition.label)" + (offline ? "（缓存）" : "")
+            weatherBrief = (weather.condition.symbolName, briefTemp, full)
+            tooltipParts.append(full)
+        }
+
+        var fallbackNote: String?
+        let image: NSImage?
+        let title: String
+        var isFallback = false
+
+        switch style {
+        case .dynamicCalendarIcon:
+            image = StatusBarIconRenderer.dynamicCalendarIcon(day: today.day)
+            title = ""
+        case .appIcon:
+            image = StatusBarIconRenderer.appIcon()
+            title = ""
+        case .appName:
+            image = nil
+            title = "知时"
+        case .dayNumber:
+            image = nil
+            title = "\(today.day)"
+        case .fullDate:
+            image = nil
+            title = "\(today.month)月\(today.day)日 \(weekday)"
+        case .lunar:
+            image = nil
+            title = lunar.highlightBadge ?? theme.festivalLabel ?? lunar.shortDate
+        case .weather:
+            if let weatherBrief {
+                image = StatusBarIconRenderer.weatherSymbol(named: weatherBrief.symbol)
+                title = weatherBrief.temp
+            } else {
+                image = StatusBarIconRenderer.dynamicCalendarIcon(day: today.day)
+                title = ""
+                isFallback = true
+                fallbackNote = weatherFallbackHint(for: weatherState)
+            }
+        case .iconAndWeather:
+            if let weatherBrief {
+                image = StatusBarIconRenderer.iconAndWeatherImage(day: today.day, symbolName: weatherBrief.symbol)
+                title = weatherBrief.temp
+            } else {
+                image = StatusBarIconRenderer.dynamicCalendarIcon(day: today.day)
+                title = ""
+                isFallback = true
+                fallbackNote = weatherFallbackHint(for: weatherState)
+            }
+        }
+
+        if let fallbackNote {
+            tooltipParts.append(fallbackNote)
+        }
+        let toolTip = tooltipParts.joined(separator: " · ")
+        let accessibilityLabel = "知时，\(toolTip)"
+        return StatusBarContent(
+            image: image,
+            title: title,
+            toolTip: toolTip,
+            accessibilityLabel: accessibilityLabel,
+            isFallback: isFallback
+        )
+    }
+
+    private static func weatherFallbackHint(for state: WeatherDisplayState) -> String {
+        switch state {
+        case .hidden: return "天气已隐藏（可在偏好设置开启）"
+        case .needsSetup: return "未设置天气城市"
+        case .loading: return "正在获取天气…"
+        case .unavailable, .outOfRange: return "天气暂不可用"
+        case .available: return ""
+        }
+    }
+}
+
+enum StatusBarIconRenderer {
+    static let iconSize = NSSize(width: 18, height: 18)
+
+    static func dynamicCalendarIcon(day: Int) -> NSImage {
+        let clamped = max(1, min(31, day))
+        let image = NSImage(size: iconSize, flipped: true) { _ in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            drawCalendarFrame(in: ctx)
+
+            let text = "\(clamped)"
+            let fontSize: CGFloat = clamped >= 10 ? 9.2 : 9.8
+            let font = NSFont.monospacedDigitSystemFont(ofSize: fontSize, weight: .bold)
+            var attrs: [NSAttributedString.Key: Any] = [
+                .font: font,
+                .foregroundColor: NSColor.black
+            ]
+            if clamped >= 10 {
+                attrs[.kern] = -0.35
+            }
+            let attributed = NSAttributedString(string: text, attributes: attrs)
+            let size = attributed.size()
+            let origin = NSPoint(
+                x: (iconSize.width - size.width) / 2,
+                y: 3.6 + (12.8 - size.height) / 2 + 0.35
+            )
+            attributed.draw(at: origin)
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    /// Monochrome template distillation of Kairos's AppIcon: 3-ring mini desk calendar + Sun & Crescent emblem.
+    static func appIcon() -> NSImage {
+        let image = NSImage(size: iconSize, flipped: true) { _ in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            drawCalendarFrame(in: ctx)
+
+            let cx: CGFloat = 9.0
+            let cy: CGFloat = 10.35
+            ctx.saveGState()
+            // Outer crescent silhouette embracing the bottom-right of the sun disc.
+            ctx.setFillColor(NSColor.black.cgColor)
+            let outerR: CGFloat = 3.55
+            ctx.fillEllipse(in: CGRect(x: cx + 0.55 - outerR, y: cy + 0.25 - outerR, width: outerR * 2, height: outerR * 2))
+
+            // Punch luminous gap between crescent and sun disc.
+            ctx.setBlendMode(.clear)
+            let cutR: CGFloat = 3.15
+            ctx.fillEllipse(in: CGRect(x: cx - 0.85 - cutR, y: cy - 0.55 - cutR, width: cutR * 2, height: cutR * 2))
+
+            // Solid sun disc in the center-left.
+            ctx.setBlendMode(.normal)
+            let sunR: CGFloat = 2.25
+            ctx.fillEllipse(in: CGRect(x: cx - 0.9 - sunR, y: cy - 0.55 - sunR, width: sunR * 2, height: sunR * 2))
+            ctx.restoreGState()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    static func weatherSymbol(named symbolName: String) -> NSImage? {
+        guard let base = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil) else { return nil }
+        let config = NSImage.SymbolConfiguration(pointSize: 13.5, weight: .medium)
+        let configured = base.withSymbolConfiguration(config) ?? base
+        configured.isTemplate = true
+        return configured
+    }
+
+    static func iconAndWeatherImage(day: Int, symbolName: String) -> NSImage {
+        let calendar = dynamicCalendarIcon(day: day)
+        let weather = weatherSymbol(named: symbolName)
+        let width: CGFloat = weather == nil ? 18 : 37
+        let image = NSImage(size: NSSize(width: width, height: 18), flipped: true) { _ in
+            calendar.draw(in: NSRect(x: 0, y: 0, width: 18, height: 18), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            if let weather {
+                let s = weather.size
+                let maxW: CGFloat = 16
+                let maxH: CGFloat = 15
+                let scale = min(maxW / max(1, s.width), maxH / max(1, s.height))
+                let drawW = s.width * scale
+                let drawH = s.height * scale
+                let rect = NSRect(
+                    x: 21 + (maxW - drawW) / 2,
+                    y: (18 - drawH) / 2,
+                    width: drawW,
+                    height: drawH
+                )
+                weather.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            }
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    private static func drawCalendarFrame(in ctx: CGContext) {
+        let body = CGRect(x: 1.6, y: 3.5, width: 14.8, height: 13.0)
+        let ringXs: [CGFloat] = [5.1, 9.0, 12.9]
+
+        ctx.saveGState()
+        ctx.setStrokeColor(NSColor.black.cgColor)
+        ctx.setLineWidth(1.25)
+        let path = CGPath(roundedRect: body, cornerWidth: 2.6, cornerHeight: 2.6, transform: nil)
+        ctx.addPath(path)
+        ctx.strokePath()
+
+        // Punch clean notches along the top edge so the 3 rings thread crisply through the paper.
+        ctx.setBlendMode(.clear)
+        for rx in ringXs {
+            ctx.fill(CGRect(x: rx - 1.25, y: 2.6, width: 2.5, height: 1.9))
+        }
+
+        // Draw 3 top binding rings.
+        ctx.setBlendMode(.normal)
+        ctx.setStrokeColor(NSColor.black.cgColor)
+        ctx.setLineWidth(1.3)
+        ctx.setLineCap(.round)
+        for rx in ringXs {
+            ctx.move(to: CGPoint(x: rx, y: 1.35))
+            ctx.addLine(to: CGPoint(x: rx, y: 4.55))
+        }
+        ctx.strokePath()
+        ctx.restoreGState()
+    }
 }
