@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-26
+
+### Changed
+- Redesigned Preferences with five sidebar sections, selectable paper previews and a live menu bar preview.
+- Improved city search, display calibration feedback and keyboard navigation in small windows.
+
 ## [0.6.2] - 2026-12-26
 
 ### Added

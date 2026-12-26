@@ -4,11 +4,8 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
     private var searchTask: Task<Void, Never>?
     private let searchButton = NSButton(title: "搜索城市", target: nil, action: nil)
     private let cityFeedback = NSTextField(wrappingLabelWithString: "")
-    private let settingsDocument = NSView()
-    private let stack = NSStackView()
     private let desktop: DesktopWindowController
-    private let appearancePopup = NSPopUpButton()
-    private let festivalToggle = NSButton(checkboxWithTitle: "节日使用特别纸色", target: nil, action: nil)
+    private let festivalToggle = NSSwitch()
     private let sizePopup = NSPopUpButton()
     private let bottomCardPopup = NSPopUpButton()
     private let statusBarPopup = NSPopUpButton()
@@ -19,7 +16,7 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
     private let temperaturePopup = NSPopUpButton()
     private let cityField = NSTextField(string: "")
     private let cityStatusLabel = NSTextField(wrappingLabelWithString: "")
-    private let loginToggle = NSButton(checkboxWithTitle: "登录时打开知时", target: nil, action: nil)
+    private let loginToggle = NSSwitch()
     private let measuredField = NSTextField(string: "")
     private let scaleLabel = NSTextField(wrappingLabelWithString: "")
     private let estimateLabel = NSTextField(wrappingLabelWithString: "")
@@ -35,15 +32,15 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
     init(desktop: DesktopWindowController) {
         self.desktop = desktop
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 460, height: 560),
+            contentRect: NSRect(x: 0, y: 0, width: 708, height: 536),
             styleMask: [.titled, .closable, .resizable],
             backing: .buffered,
             defer: false
         )
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        window.title = "知时偏好设置 · \(version)"
+        window.title = "知时偏好设置"
         window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 420, height: 420)
+        window.contentMinSize = NSSize(width: 650, height: 398)
+        window.contentMaxSize = NSSize(width: 860, height: 720)
         super.init(window: window)
         window.delegate = self
         window.contentView = buildContent()
@@ -61,20 +58,15 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
     func show(focusCity: Bool = false) {
         loginFeedback.stringValue = ""
         loginFeedback.isHidden = true
-        reload()
         if let window, let screen = window.screen ?? NSScreen.main {
             let visible = screen.visibleFrame
             var frame = window.frame
             frame.size.height = min(frame.size.height, visible.height - 24)
-            frame.size.width = min(max(frame.size.width, 420), visible.width - 24)
+            frame.size.width = min(max(frame.size.width, 650), visible.width - 24)
             window.setFrame(frame, display: true)
         }
-        window?.center()
-        if let scroll = window?.contentView as? NSScrollView, let settingsDocument = scroll.documentView {
-            let top = max(0, settingsDocument.frame.height - scroll.contentView.bounds.height)
-            scroll.contentView.scroll(to: NSPoint(x: 0, y: top))
-            scroll.reflectScrolledClipView(scroll.contentView)
-        }
+        if window?.isVisible != true { window?.center() }
+        select(focusCity ? .weather : page)
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         if focusCity {
@@ -86,31 +78,92 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         }
     }
 
+    private enum Page: Int, CaseIterable {
+        case appearance, calendar, weather, menu, calibration
+        var name: String { ["外观与纸面", "日历与内容", "天气", "菜单栏与启动", "尺寸校准"][rawValue] }
+        var symbol: String { ["paintpalette", "calendar", "cloud.sun", "menubar.rectangle", "ruler"][rawValue] }
+        var hint: String {
+            ["选择台历的纸色和大小，更改会立即显示在桌面上。",
+             "设置每周的第一天，以及纸页下方显示的内容。",
+             "选择天气来源和温度单位，台历和菜单栏会同步更新。",
+             "选择菜单栏中的知时样式和启动方式。",
+             "每台显示器单独保存校准结果。测量时请勿计入两侧阴影。"][rawValue]
+        }
+    }
+
+    private var page = Page.appearance
+    private let sidebar = PreferenceCanvas()
+    private let scroll = NSScrollView()
+    private let settingsDocument = PreferenceCanvas()
+    private var navigation = [PreferenceButton]()
+    private var samples = [PreferenceButton]()
+    private var labels = [String: NSTextField]()
+    private let menuIcon = NSImageView()
+    private let theatreToggle = NSSwitch()
+    private lazy var calibrateButton = NSButton(title: "校准纸宽", target: self, action: #selector(calibrate))
+    private lazy var clearButton = NSButton(title: "清除本屏校准", target: self, action: #selector(clearCalibration))
+    private lazy var cacheButton = NSButton(title: "清理 AI 事件缓存…", target: self, action: #selector(clearNewsCache))
+
     private func buildContent() -> NSView {
-        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 460, height: 560))
+        let root = PreferenceCanvas(frame: CGRect(x: 0, y: 0, width: 708, height: 536))
+        sidebar.sidebar = true
+        sidebar.frame = CGRect(x: 0, y: 0, width: 178, height: root.bounds.height)
+        sidebar.autoresizingMask = [.height]
+        root.addSubview(sidebar)
+        let logo = NSImageView(image: NSApp.applicationIconImage)
+        logo.frame = CGRect(x: 16, y: 20, width: 48, height: 48)
+        sidebar.addSubview(logo)
+        let brand = NSTextField(labelWithString: "知时")
+        brand.font = NSFont(name: "Songti SC Bold", size: 21) ?? .boldSystemFont(ofSize: 20)
+        brand.frame = CGRect(x: 70, y: 21, width: 90, height: 27)
+        sidebar.addSubview(brand)
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let detail = NSTextField(labelWithString: "Kairos  \(version)")
+        detail.font = .systemFont(ofSize: 11, weight: .medium)
+        detail.textColor = .secondaryLabelColor
+        detail.frame = CGRect(x: 70, y: 48, width: 102, height: 17)
+        sidebar.addSubview(detail)
+        for item in Page.allCases {
+            let button = PreferenceButton(title: item.name, target: self, action: #selector(navigate(_:)))
+            button.isBordered = false
+            button.image = NSImage(systemSymbolName: item.symbol, accessibilityDescription: nil)
+            button.tag = item.rawValue
+            button.setAccessibilityLabel(item.name)
+            button.frame = CGRect(x: 12, y: 94 + item.rawValue*43, width: 154, height: 38)
+            sidebar.addSubview(button)
+            navigation.append(button)
+        }
+        scroll.frame = CGRect(x: 178, y: 0, width: 530, height: root.bounds.height)
+        scroll.autoresizingMask = [.width, .height]
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
         scroll.borderType = .noBorder
+        root.addSubview(scroll)
+        scroll.documentView = settingsDocument
 
-        let root = settingsDocument
-        root.frame = NSRect(x: 0, y: 0, width: 460, height: 860)
-        root.autoresizingMask = [.width]
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 12
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(stack)
+        for (index, mode) in AppearancePreference.allCases.enumerated() {
+            let button = PreferenceButton(title: mode.title, target: self, action: #selector(selectPaper(_:)))
+            button.paper = true
+            button.tag = index
+            button.isBordered = false
+            button.setAccessibilityLabel("纸色，\(mode.title)")
+            samples.append(button)
+        }
+        theatreToggle.target = self
+        theatreToggle.action = #selector(toggleTheatre)
+        theatreToggle.setAccessibilityLabel("翻页小剧场")
+        festivalToggle.setAccessibilityLabel("节日使用特别纸色")
+        loginToggle.setAccessibilityLabel("登录时打开知时")
 
-        appearancePopup.addItems(withTitles: AppearancePreference.allCases.map(\.title))
         sizePopup.addItems(withTitles: CalendarSize.allCases.map(\.title))
-        bottomCardPopup.addItems(withTitles: BottomCardMode.allCases.map(\.title))
+        bottomCardPopup.addItems(withTitles: ["每日待办与日签", "每日 AI 事件"])
         statusBarPopup.addItems(withTitles: StatusBarDisplayStyle.allCases.map(\.title))
         statusBarPopup.setAccessibilityLabel("状态栏显示")
         weekPopup.addItems(withTitles: WeekStart.allCases.map(\.title))
         refreshPopup.addItems(withTitles: RefreshInterval.allCases.map(\.title))
         temperaturePopup.addItems(withTitles: TemperatureUnit.allCases.map(\.title))
-        [appearancePopup, sizePopup, bottomCardPopup, statusBarPopup, weekPopup, refreshPopup, temperaturePopup].forEach {
+        [sizePopup, bottomCardPopup, statusBarPopup, weekPopup, refreshPopup, temperaturePopup].forEach {
             $0.target = self
             $0.action = #selector(changed)
         }
@@ -120,8 +173,6 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         loginToggle.action = #selector(toggleLogin)
 
         cityField.placeholderString = "如 杭州、上海、Tokyo"
-        cityField.translatesAutoresizingMaskIntoConstraints = false
-        cityField.widthAnchor.constraint(equalToConstant: 200).isActive = true
         cityField.delegate = self
         cityField.setAccessibilityLabel("天气城市")
         searchButton.target = self
@@ -129,88 +180,199 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         weatherModePopup.addItems(withTitles: WeatherMode.allCases.map(\.title))
         weatherModePopup.target = self
         weatherModePopup.action = #selector(changeWeatherMode)
-        weatherModePopup.setAccessibilityLabel("天气显示方式")
-        let cityButtons = NSStackView(views: [searchButton])
-        cityButtons.orientation = .horizontal
-        cityButtons.spacing = 8
-
         measuredField.placeholderString = "例如 105"
         measuredField.delegate = self
         measuredField.setAccessibilityLabel("实测纸宽（毫米）")
-        measuredField.translatesAutoresizingMaskIntoConstraints = false
-        measuredField.widthAnchor.constraint(equalToConstant: 140).isActive = true
-
-        let calibrate = NSButton(title: "校准纸宽", target: self, action: #selector(calibrate))
-        let clear = NSButton(title: "清除本屏校准", target: self, action: #selector(clearCalibration))
-        let clearCache = NSButton(title: "清理 AI 事件缓存", target: self, action: #selector(clearNewsCache))
-
-        stack.addArrangedSubview(section("外观"))
-        stack.addArrangedSubview(row("纸色", appearancePopup))
-        stack.addArrangedSubview(festivalToggle)
-        stack.addArrangedSubview(row("尺寸", sizePopup))
-        stack.addArrangedSubview(row("底部卡片", bottomCardPopup))
-        stack.addArrangedSubview(row("状态栏显示", statusBarPopup))
-        stack.addArrangedSubview(statusBarHintLabel)
-        stack.addArrangedSubview(section("天气"))
-        stack.addArrangedSubview(row("显示方式", weatherModePopup))
-        stack.addArrangedSubview(row("温度单位", temperaturePopup))
-        stack.addArrangedSubview(cityStatusLabel)
-        stack.addArrangedSubview(row("城市", cityField))
-        stack.addArrangedSubview(cityButtons)
-        stack.addArrangedSubview(cityFeedback)
-        stack.addArrangedSubview(section("尺寸与校准"))
-        stack.addArrangedSubview(scaleLabel)
-        stack.addArrangedSubview(estimateLabel)
-        stack.addArrangedSubview(row("实测纸宽（毫米）", measuredField))
-        stack.addArrangedSubview(NSStackView(views: [calibrate, clear]))
-        stack.addArrangedSubview(calibrationFeedback)
-        stack.addArrangedSubview(section("日历与同步"))
-        stack.addArrangedSubview(row("周起始", weekPopup))
-        stack.addArrangedSubview(row("AI 事件刷新", refreshPopup))
-        stack.addArrangedSubview(loginToggle)
-        stack.addArrangedSubview(loginFeedback)
-        stack.addArrangedSubview(motionLabel)
-        stack.addArrangedSubview(clearCache)
-        stack.addArrangedSubview(section("AI 事件来源"))
-        stack.addArrangedSubview(sourceLabel)
-
-        [statusBarHintLabel, cityFeedback, calibrationFeedback, loginFeedback].forEach { $0.isHidden = true }
-        wrappingLabels.forEach {
-            $0.font = .systemFont(ofSize: 12)
-            $0.textColor = .secondaryLabelColor
-            $0.maximumNumberOfLines = 0
-            $0.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            $0.setContentCompressionResistancePriority(.required, for: .vertical)
+        for label in wrappingLabels {
+            label.font = .systemFont(ofSize: 12)
+            label.textColor = .secondaryLabelColor
+            label.maximumNumberOfLines = 0
         }
-
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
-            stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 24),
-            stack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -24),
-            stack.bottomAnchor.constraint(greaterThanOrEqualTo: root.bottomAnchor, constant: 20)
-        ])
-        root.layoutSubtreeIfNeeded()
-        scroll.documentView = root
-        return scroll
+        [statusBarHintLabel, cityFeedback, calibrationFeedback, loginFeedback].forEach { $0.isHidden = true }
+        return root
     }
 
-    private func section(_ title: String) -> NSTextField {
-        let label = NSTextField(labelWithString: title)
-        label.font = .systemFont(ofSize: 13, weight: .semibold)
-        return label
+    @objc private func navigate(_ sender: NSButton) {
+        guard let next = Page(rawValue: sender.tag) else { return }
+        select(next)
     }
 
-    private func row(_ title: String, _ control: NSView) -> NSStackView {
-        let label = NSTextField(labelWithString: title)
-        let row = NSStackView(views: [label, control])
-        row.orientation = .horizontal
-        row.spacing = 12
-        return row
+    private func select(_ next: Page) {
+        if page != next {
+            window?.makeFirstResponder(nil)
+            if page == .weather { cancelSearch() }
+            page = next
+        }
+        reload()
+        scroll.contentView.scroll(to: .zero)
+        scroll.reflectScrolledClipView(scroll.contentView)
+        window?.recalculateKeyViewLoop()
     }
+
+    @objc private func selectPaper(_ sender: NSButton) {
+        SettingsStore.shared.appearance = AppearancePreference.allCases[sender.tag]
+        reload()
+    }
+
+    @objc private func toggleTheatre() {
+        SettingsStore.shared.theatreEnabled = theatreToggle.state == .on
+    }
+
+    private func fitContent() {
+        let doc = settingsDocument
+        let width = max(430, scroll.contentSize.width)
+        let inner = width - 60
+        var y: CGFloat = 25
+        var start: CGFloat = 0
+        var visible = Set<ObjectIdentifier>()
+        doc.groups = []
+        doc.rules = []
+        for button in navigation { button.selected = button.tag == page.rawValue }
+
+        func place(_ view: NSView, _ x: CGFloat, _ top: CGFloat, _ w: CGFloat, _ h: CGFloat) {
+            if view.superview == nil { doc.addSubview(view) }
+            visible.insert(ObjectIdentifier(view))
+            view.frame = CGRect(x: x, y: top, width: w, height: h).integral
+        }
+        func label(_ text: String, key: String? = nil, size: CGFloat = 13, bold: Bool = false) -> NSTextField {
+            let id = key ?? text
+            let field = labels[id] ?? NSTextField(labelWithString: "")
+            labels[id] = field
+            field.stringValue = text
+            field.font = .systemFont(ofSize: size, weight: bold ? .semibold : .regular)
+            field.textColor = size < 13 ? .secondaryLabelColor : .labelColor
+            return field
+        }
+        func begin(_ title: String) {
+            place(label(title, bold: true), 31, y, inner, 20)
+            y += 27
+            start = y
+        }
+        func finish() {
+            doc.groups.append(CGRect(x: 30, y: start, width: inner, height: y-start))
+            y += 21
+        }
+        func line() {
+            if y > start { doc.rules.append(CGRect(x: 46, y: y, width: inner-32, height: 0.6)) }
+        }
+        func row(_ name: String, _ control: NSControl) {
+            line()
+            let w: CGFloat = control is NSSwitch ? 46 : min(inner-165, max(122, control.fittingSize.width + 10))
+            let h: CGFloat = control is NSSwitch ? 24 : 28
+            place(label(name), 46, y+14, inner-w-42, 20)
+            place(control, width-46-w, y+(46-h)/2, w, h)
+            control.setAccessibilityLabel(name)
+            y += 46
+        }
+        func note(_ field: NSTextField, inline: Bool = true) {
+            guard !field.stringValue.isEmpty else { return }
+            let w = inner - 32
+            field.preferredMaxLayoutWidth = w
+            let h = ceil(field.cell?.cellSize(forBounds: CGRect(x: 0,y: 0,width: w,height: 2000)).height ?? 18)
+            if !inline { y += 14 }
+            place(field, 46, y, w, h+2)
+            y += h+15
+        }
+        place(label(page.name, key: "heading", size: 23, bold: true), 30, y, inner, 33)
+        place(label(page.hint, key: "hint", size: 12), 31, y+38, inner, 21)
+        y += 79
+        switch page {
+        case .appearance:
+            let w = floor((inner-20)/3)
+            for button in samples {
+                button.selected = button.tag == AppearancePreference.allCases.firstIndex(of: SettingsStore.shared.appearance)
+                place(button, 30 + CGFloat(button.tag)*(w+10), y, w, 121)
+            }
+            y += 140
+            begin("台历")
+            row("纸张大小", sizePopup)
+            row("节日使用特别纸色", festivalToggle)
+            row("翻页小剧场", theatreToggle)
+            finish()
+            note(motionLabel)
+        case .calendar:
+            begin("日期与卡片")
+            row("每周开始于", weekPopup)
+            row("底部卡片", bottomCardPopup)
+            if refreshPopup.isEnabled { row("AI 事件刷新", refreshPopup) }
+            finish()
+            begin("每日 AI 事件")
+            note(sourceLabel, inline: false)
+            for project in AIReleaseProject.allCases {
+                line()
+                place(label(project.projectName, bold: true), 46, y+10, 110, 19)
+                place(label(project.description, size: 12), 152, y+11, width-190, 19)
+                y += 38
+            }
+            line()
+            place(cacheButton, 42, y+9, 160, 30)
+            y += 48
+            finish()
+        case .weather:
+            begin("天气显示")
+            row("显示方式", weatherModePopup)
+            row("温度单位", temperaturePopup)
+            finish()
+            begin("天气城市")
+            note(cityStatusLabel, inline: false)
+            place(cityField, 46, y, inner-136, 25)
+            place(searchButton, width-140, y-2, 96, 29)
+            y += 41
+            note(cityFeedback)
+            finish()
+        case .menu:
+            begin("菜单栏")
+            let settings = SettingsStore.shared
+            let today = CivilDate.today()
+            let preview = StatusBarPresenter.content(style: settings.statusBarStyle, today: today,
+                weatherState: WeatherRepository.shared.state(for: today, today: today),
+                temperatureUnit: settings.temperatureUnit, festivalEnabled: settings.festivalEnabled)
+            place(label("当前预览"), 46, y+15, 100, 20)
+            let value = label(preview.title, key: "menuValue", bold: true)
+            let textWidth = preview.title.isEmpty ? 0 : ceil(value.fittingSize.width)
+            if textWidth > 0 { place(value, width-48-textWidth, y+15, textWidth, 20) }
+            if let icon = preview.image {
+                menuIcon.image = icon
+                menuIcon.contentTintColor = .labelColor
+                menuIcon.setAccessibilityLabel(preview.accessibilityLabel)
+                place(menuIcon, width-52-textWidth-icon.size.width, y+12, icon.size.width, 22)
+            }
+            y += 46
+            row("显示样式", statusBarPopup)
+            note(statusBarHintLabel)
+            finish()
+            begin("启动")
+            row("登录时打开知时", loginToggle)
+            note(loginFeedback)
+            finish()
+        case .calibration:
+            begin("当前显示器")
+            note(scaleLabel, inline: false)
+            note(estimateLabel)
+            finish()
+            begin("纸宽校准")
+            place(label("实测纸宽（毫米）"), 46, y+18, 136, 21)
+            place(measuredField, width-260, y+15, 111, 25)
+            place(calibrateButton, width-140, y+12, 96, 30)
+            y += 55
+            note(calibrationFeedback)
+            line()
+            place(clearButton, 42, y+9, 130, 30)
+            y += 48
+            finish()
+        }
+        for view in doc.subviews {
+            let hidden = !visible.contains(ObjectIdentifier(view))
+            if view.isHidden != hidden { view.isHidden = hidden }
+        }
+        doc.setFrameSize(NSSize(width: width, height: max(scroll.contentSize.height, y+12)))
+        doc.needsDisplay = true
+    }
+
 
     private func reload() {
         let settings = SettingsStore.shared
-        appearancePopup.selectItem(at: AppearancePreference.allCases.firstIndex(of: settings.appearance) ?? 0)
+        theatreToggle.state = settings.theatreEnabled ? .on : .off
         sizePopup.selectItem(at: CalendarSize.allCases.firstIndex(of: settings.size) ?? 1)
         bottomCardPopup.selectItem(at: BottomCardMode.allCases.firstIndex(of: settings.bottomCardMode) ?? 0)
         statusBarPopup.selectItem(at: StatusBarDisplayStyle.allCases.firstIndex(of: settings.statusBarStyle) ?? 0)
@@ -236,7 +398,7 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         motionLabel.stringValue = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             ? "系统已开启减少动态效果：翻页改为即时切换。"
             : "翻页动画跟随系统的「减少动态效果」设置。"
-        sourceLabel.stringValue = ([SourceCatalog.summary] + AIReleaseProject.allCases.map { "\($0.projectName) · \($0.description)" }).joined(separator: "\n")
+        sourceLabel.stringValue = SourceCatalog.summary
         calibrationFeedback.stringValue = ""
         calibrationFeedback.isHidden = true
         fitContent()
@@ -244,19 +406,6 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
 
     func windowDidResize(_ notification: Notification) {
         fitContent()
-    }
-
-    private func fitContent() {
-        let width = max(1, settingsDocument.bounds.width - 48)
-        for label in wrappingLabels where label.preferredMaxLayoutWidth != width {
-            label.preferredMaxLayoutWidth = width
-        }
-        let top = settingsDocument.frame.maxY
-        settingsDocument.setFrameSize(NSSize(width: settingsDocument.frame.width, height: ceil(stack.fittingSize.height) + 40))
-        settingsDocument.layoutSubtreeIfNeeded()
-        if let clip = settingsDocument.superview as? NSClipView {
-            clip.scroll(to: CGPoint(x: 0, y: max(0, clip.bounds.minY + settingsDocument.frame.maxY - top)))
-        }
     }
 
     private func updateCityStatusLabel() {
@@ -279,10 +428,19 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
     private func updateStatusBarHint() {
         let settings = SettingsStore.shared
         let style = settings.statusBarStyle
-        let mode = settings.weatherMode ?? .hidden
-        let weatherUnready = mode == .hidden || (mode == .manual && settings.weatherLocation == nil)
-        if style.usesWeather && weatherUnready {
-            statusBarHintLabel.stringValue = "当前未启用天气，状态栏将自动回退显示动态日历图标。"
+        guard style.usesWeather else {
+            statusBarHintLabel.stringValue = ""
+            return
+        }
+        let today = CivilDate.today()
+        let weatherUnready: Bool
+        if case .available = WeatherRepository.shared.state(for: today, today: today) {
+            weatherUnready = false
+        } else {
+            weatherUnready = true
+        }
+        if weatherUnready {
+            statusBarHintLabel.stringValue = "天气暂不可用，菜单栏先显示动态日历图标。"
             statusBarHintLabel.isHidden = false
         } else {
             statusBarHintLabel.stringValue = ""
@@ -290,17 +448,21 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         }
     }
 
-    @objc private func changed() {
+    @objc private func changed(_ sender: NSControl) {
         let settings = SettingsStore.shared
-        settings.updatePreferences {
-            settings.appearance = AppearancePreference.allCases[appearancePopup.indexOfSelectedItem]
-            settings.size = CalendarSize.allCases[sizePopup.indexOfSelectedItem]
-            settings.bottomCardMode = BottomCardMode.allCases[bottomCardPopup.indexOfSelectedItem]
-            settings.statusBarStyle = StatusBarDisplayStyle.allCases[statusBarPopup.indexOfSelectedItem]
-            settings.weekStart = WeekStart.allCases[weekPopup.indexOfSelectedItem]
-            settings.refreshInterval = RefreshInterval.allCases[refreshPopup.indexOfSelectedItem]
-            settings.temperatureUnit = TemperatureUnit.allCases[temperaturePopup.indexOfSelectedItem]
+        if sender === festivalToggle {
             settings.festivalEnabled = festivalToggle.state == .on
+        } else if let menu = sender as? NSPopUpButton, menu.indexOfSelectedItem >= 0 {
+            let i = menu.indexOfSelectedItem
+            switch menu {
+            case sizePopup: settings.size = CalendarSize.allCases[i]
+            case bottomCardPopup: settings.bottomCardMode = BottomCardMode.allCases[i]
+            case statusBarPopup: settings.statusBarStyle = StatusBarDisplayStyle.allCases[i]
+            case weekPopup: settings.weekStart = WeekStart.allCases[i]
+            case refreshPopup: settings.refreshInterval = RefreshInterval.allCases[i]
+            case temperaturePopup: settings.temperatureUnit = TemperatureUnit.allCases[i]
+            default: return
+            }
         }
         reload()
     }
@@ -324,7 +486,7 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         guard let field = notification.object as? NSTextField else { return }
         if field === cityField {
             cancelSearch()
-        } else if field === measuredField, !calibrationFeedback.isHidden {
+        } else if field === measuredField, !calibrationFeedback.stringValue.isEmpty {
             showFeedback("", in: calibrationFeedback)
         }
     }
@@ -333,7 +495,7 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         searchTask?.cancel()
         searchTask = nil
         searchButton.isEnabled = true
-        if !cityFeedback.isHidden { cityMessage("") }
+        if !cityFeedback.stringValue.isEmpty { cityMessage("") }
     }
 
     private func cityMessage(_ message: String) {
@@ -459,6 +621,132 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
             guard response == .alertSecondButtonReturn else { return }
             NewsRepository.shared.clearCache()
             (NSApp.delegate as? AppDelegate)?.refreshNews()
+        }
+    }
+}
+
+private extension NSView {
+    var night: Bool { effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
+    var jade: NSColor { night ? NSColor(hex: 0x9bd7be) : NSColor(hex: 0x246850) }
+}
+
+private final class PreferenceCanvas: NSView {
+    override var isFlipped: Bool { true }
+    var groups = [CGRect]()
+    var rules = [CGRect]()
+    var sidebar = false
+
+    override func draw(_ dirtyRect: NSRect) {
+        if sidebar {
+            NSColor(hex: night ? 0x202c29 : 0xe6efea).setFill()
+            bounds.fill()
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return }
+            ctx.saveGState()
+            let scale = bounds.width / 340
+            ctx.translateBy(x: 0, y: bounds.height - 94 * scale)
+            ctx.scaleBy(x: scale, y: scale)
+            ctx.clip(to: CGRect(x: 0, y: 0, width: 340, height: 94))
+            let art = TheatreLandscape(month: 3, dark: night, c: ctx)
+            art.plate(foreground: false)
+            art.oval(117, 24, 15, 15, 0xe88a58)
+            art.plate(foreground: true)
+            ctx.restoreGState()
+            return
+        }
+        NSColor(hex: night ? 0x232625 : 0xf6f7f5).setFill()
+        bounds.fill()
+        for r in groups {
+            let path = NSBezierPath(roundedRect: r, xRadius: 13, yRadius: 13)
+            NSColor(hex: night ? 0x303332 : 0xffffff).setFill()
+            path.fill()
+            NSColor.labelColor.withAlphaComponent(0.09).setStroke()
+            path.lineWidth = 0.8
+            path.stroke()
+        }
+        NSColor.separatorColor.withAlphaComponent(0.22).setFill()
+        rules.forEach { $0.fill() }
+    }
+}
+
+private final class PreferenceButton: NSButton {
+    var paper = false
+    var selected = false {
+        didSet { needsDisplay = true; setAccessibilityValue(selected ? 1 : 0) }
+    }
+    override var isFlipped: Bool { true }
+    override func draw(_ dirtyRect: NSRect) {
+        let r = bounds.insetBy(dx: 1, dy: 1)
+        let path = NSBezierPath(roundedRect: r, xRadius: paper ? 12 : 8, yRadius: paper ? 12 : 8)
+        if selected || isHighlighted || paper {
+            let tint = selected || isHighlighted ? jade.withAlphaComponent(isHighlighted ? 0.25 : 0.14)
+                : NSColor.labelColor.withAlphaComponent(0.045)
+            tint.setFill()
+            path.fill()
+        }
+        let color = selected ? jade : NSColor.labelColor
+        let text = NSAttributedString(string: title, attributes: [
+            .foregroundColor: color, .font: NSFont.systemFont(ofSize: paper ? 12 : 13, weight: selected ? .semibold : .medium)])
+        if !paper {
+            if let icon = image?.withSymbolConfiguration(.init(pointSize: 14, weight: .medium))?
+                .withSymbolConfiguration(.init(paletteColors: [jade])) {
+                let origin = CGPoint(x: 21 - icon.size.width/2, y: bounds.midY - icon.size.height/2)
+                icon.draw(in: CGRect(origin: origin, size: icon.size), from: .zero, operation: .sourceOver,
+                          fraction: 1, respectFlipped: true, hints: nil)
+            }
+            text.draw(at: CGPoint(x: 40, y: bounds.midY - text.size().height/2))
+            return
+        }
+        if selected {
+            jade.setStroke()
+            path.lineWidth = 1.6
+            path.stroke()
+            let x = bounds.maxX - 24
+            jade.setFill()
+            NSBezierPath(ovalIn: CGRect(x: x, y: 9, width: 15, height: 15)).fill()
+            let check = NSBezierPath()
+            check.move(to: CGPoint(x: x+4, y: 16))
+            check.line(to: CGPoint(x: x+7, y: 19))
+            check.line(to: CGPoint(x: x+11, y: 14))
+            check.lineWidth = 1.7
+            check.lineCapStyle = .round
+            check.lineJoinStyle = .round
+            (night ? NSColor.black : NSColor.white).setStroke()
+            check.stroke()
+        }
+        text.draw(at: CGPoint(x: bounds.midX - text.size().width/2, y: bounds.height - 28))
+        let sheet = CGRect(x: bounds.midX - 30, y: 17, width: 60, height: 69)
+        let outline = NSBezierPath(roundedRect: sheet, xRadius: 7, yRadius: 7)
+        NSGraphicsContext.saveGraphicsState()
+        let shadow = NSShadow()
+        shadow.shadowBlurRadius = 5
+        shadow.shadowOffset = CGSize(width: 0, height: -2)
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.22)
+        shadow.set()
+        NSColor.white.setFill()
+        outline.fill()
+        NSGraphicsContext.restoreGraphicsState()
+        for dark in [false, true] {
+            if tag == 1 && dark || tag == 2 && !dark { continue }
+            NSGraphicsContext.saveGraphicsState()
+            outline.addClip()
+            if tag == 0 {
+                NSRect(x: dark ? sheet.midX : sheet.minX, y: sheet.minY, width: 30, height: 69).clip()
+            }
+            let ink = NSColor(hex: dark ? 0xf8f4e5 : 0x213731)
+            NSColor(hex: dark ? 0x35423e : 0xfffcef).setFill()
+            sheet.fill()
+            let day = NSAttributedString(string: String(format: "%02d", CivilDate.today().day), attributes: [.foregroundColor: ink,
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 27, weight: .bold)])
+            day.draw(at: CGPoint(x: sheet.midX - day.size().width / 2, y: 34))
+            ink.withAlphaComponent(0.18).setFill()
+            for y: CGFloat in [30, 70, 76] {
+                NSRect(x: sheet.minX + 9, y: y, width: 42, height: 1.5).fill()
+            }
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        for n in 0..<5 {
+            let ring = NSRect(x: sheet.midX - 22 + CGFloat(n)*10, y: 13, width: 4, height: 9)
+            NSGradient(colors: [.darkGray, .white, .gray])?.draw(in: NSBezierPath(roundedRect: ring, xRadius: 2, yRadius: 2), angle: 0)
         }
     }
 }

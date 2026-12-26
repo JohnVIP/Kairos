@@ -232,3 +232,42 @@ final class SettingsTests: XCTestCase {
         }
     }
 }
+
+extension SettingsTests {
+    @MainActor func testPreferenceNavigationAndInputFeedback() throws {
+        let controller = PreferencesWindowController(desktop: DesktopWindowController())
+        let window = try XCTUnwrap(controller.window)
+        defer { window.orderOut(nil) }
+        controller.show(focusCity: true)
+        let root = try XCTUnwrap(window.contentView)
+        let scroll = try XCTUnwrap(root.subviews.compactMap { $0 as? NSScrollView }.first)
+        let doc = try XCTUnwrap(scroll.documentView)
+        let nav = root.subviews.flatMap(\.subviews).compactMap { $0 as? NSButton }
+        func fields() -> [NSTextField] {
+            doc.subviews.compactMap { $0 as? NSTextField }.filter { !$0.isHidden }
+        }
+        func pressReturn(_ field: NSTextField) throws {
+            window.makeFirstResponder(field)
+            let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            XCTAssertTrue(controller.control(field, textView: editor, doCommandBy: #selector(NSResponder.insertNewline(_:))))
+        }
+        let city = try XCTUnwrap(fields().first { $0.isEditable })
+        XCTAssertNotNil(city.currentEditor())
+        try pressReturn(city)
+        XCTAssertTrue(fields().contains { $0.stringValue.contains("请输入城市名") })
+        window.setContentSize(window.contentMinSize)
+        for title in ["外观与纸面", "日历与内容", "天气", "菜单栏与启动", "尺寸校准"] {
+            let button = try XCTUnwrap(nav.first { $0.title == title })
+            XCTAssertTrue(button.sendAction(button.action, to: button.target))
+            XCTAssertTrue(fields().contains { $0.stringValue == title })
+            XCTAssertEqual(scroll.contentView.bounds.minY, 0, accuracy: 1)
+            for view in doc.subviews where !view.isHidden {
+                XCTAssertTrue(doc.bounds.contains(view.frame), "\(title) \(view)")
+            }
+        }
+        let measurement = try XCTUnwrap(fields().first { $0.isEditable })
+        measurement.stringValue = "0"
+        try pressReturn(measurement)
+        XCTAssertTrue(fields().contains { $0.stringValue.contains("请输入大于") })
+    }
+}
