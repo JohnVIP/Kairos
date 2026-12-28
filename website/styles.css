@@ -934,7 +934,20 @@ html[data-theme="dark"] .ov-day.active { color: #141917; }
   border-color: var(--accent-border);
   box-shadow: var(--shadow-md);
 }
-.bento-wide { grid-column: span 2; }
+.bento-wide {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  column-gap: 18px;
+  align-items: start;
+}
+.bento-wide .bento-icon {
+  grid-row: 1 / span 2;
+  margin-bottom: 0;
+}
+.bento-wide p {
+  max-width: 76ch;
+}
 
 .bento-icon {
   width: 42px;
@@ -1679,7 +1692,7 @@ html.js-reveal .reveal.visible { opacity: 1; transform: translateY(0); }
     gap: 36px;
   }
   .bento-grid { grid-template-columns: 1fr 1fr; }
-  .bento-wide { grid-column: span 2; }
+  .bento-wide { grid-column: 1 / -1; }
   .nav-links { display: none; }
 }
 
@@ -1687,7 +1700,8 @@ html.js-reveal .reveal.visible { opacity: 1; transform: translateY(0); }
   .hero { padding: 34px 0 56px; }
   .section { padding: 62px 0; }
   .bento-grid, .dl-cards, .mb-style-grid { grid-template-columns: 1fr; }
-  .bento-wide { grid-column: span 1; }
+  .bento-wide { grid-column: span 1; display: block; }
+  .bento-wide .bento-icon { margin-bottom: 14px; }
   .a6-stage { transform: scale(0.92); transform-origin: top center; margin-bottom: -36px; }
   .stage-controls { width: 312px; }
   .download-shell { padding: 30px 20px; }
