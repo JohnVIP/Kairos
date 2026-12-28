@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>知时 Kairos — macOS 仿真 A6 纸质桌面台历</title>
+  <meta name="description" content="把一本可以亲手翻动的仿真 A6 纸质台历放到 Mac 桌面。原生 Swift + AppKit + Metal 物理翻页、农历与二十四节气、氛围天气、每日待办、翻页小剧场与岁时印谱。MIT 开源，零追踪。" />
+  <meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141917" media="(prefers-color-scheme: dark)" />
+  <meta property="og:title" content="知时 Kairos — macOS 仿真 A6 纸质桌面台历" />
+  <meta property="og:description" content="原生 Swift + Metal 物理翻页、二十四节气、氛围天气、每日待办、翻页小剧场与岁时印谱。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://kairos.ardenbuilder.com" />
+  <meta property="og:image" content="https://kairos.ardenbuilder.com/assets/app-icon.png" />
+  <link rel="icon" type="image/png" href="./assets/app-icon.png" />
+  <link rel="apple-touch-icon" href="./assets/app-icon.png" />
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem('kairos-theme') || 'system';
+        var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.dataset.themePref = pref;
+        var lang = localStorage.getItem('kairos-lang') || (navigator.language && navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en');
+        document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
+        document.documentElement.dataset.lang = lang;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-grain"></div>
+  </div>
+
+  <!-- Top Glass Navigation -->
+  <header class="site-nav" id="siteNav">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="Kairos Home">
+        <img src="./assets/app-icon.png" alt="Kairos" class="brand-icon" width="30" height="30" />
+        <span class="brand-name" data-i18n="brand.name">知时</span>
+        <span class="brand-sub">Kairos</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features" data-i18n="nav.features">特性</a>
+        <a href="#theatre" data-i18n="nav.theatre">小剧场</a>
+        <a href="#prints" data-i18n="nav.prints">岁时印谱</a>
+        <a href="#labs" data-i18n="nav.labs">天气与状态栏</a>
+        <a href="#download" data-i18n="nav.download">下载</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="pill-toggle" id="langToggle" type="button" aria-label="Switch language" title="中 / EN">
+          <span class="lang-zh">中</span>
+          <span class="sep">/</span>
+          <span class="lang-en">EN</span>
+        </button>
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle theme" title="切换浅色/深色">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4.5"></circle>
+            <path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M20.2 14.5A8.5 8.5 0 0 1 9.5 3.8a8.5 8.5 0 1 0 10.7 10.7Z"></path>
+          </svg>
+        </button>
+        <a class="nav-cta" href="#download" data-i18n="nav.get">免费获取</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ACT 1: HERO WITH LIVE 3D FLIP-PAGE A6 CALENDAR -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <div class="eyebrow-pill">
+            <span class="pulse-dot"></span>
+            <span data-i18n="hero.badge">v0.6.3 · macOS 14+ · 原生 Metal · MIT 开源</span>
+          </div>
+          <h1 class="hero-title">
+            <span data-i18n="hero.title1">把一本会翻页的纸质台历，</span><br />
+            <span class="accent-text" data-i18n="hero.title2">安静放回 Mac 桌面。</span>
+          </h1>
+          <p class="hero-desc" data-i18n="hero.desc">
+            知时（Kairos）以真实 105×148 mm A6 台历比例、离线烘焙纸纹与 Metal 3D 物理翻页打造。没有冗余侧边栏与打扰弹窗，将公历、农历节气、氛围天气、每日待办、纸面小剧场与岁时印谱，轻轻收进一页纸里。
+          </p>
+
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="#download">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"></path>
+              </svg>
+              <span data-i18n="hero.ctaDownload">免费下载 macOS 版</span>
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/JohnVIP/Kairos" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+                <path d="M12 .5A12 12 0 0 0 8.2 23.9c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"></path>
+              </svg>
+              <span data-i18n="hero.ctaGithub">GitHub 开源仓库</span>
+            </a>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric-chip">
+              <strong>0</strong>
+              <span data-i18n="hero.m1">第三方运行时依赖</span>
+            </div>
+            <div class="metric-divider"></div>
+            <div class="metric-chip">
+              <strong>120Hz</strong>
+              <span data-i18n="hero.m2">Metal 物理翻页</span>
+            </div>
+            <div class="metric-divider"></div>
+            <div class="metric-chip">
+              <strong>100%</strong>
+              <span data-i18n="hero.m3">本地沙盒零追踪</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE INTERACTIVE A6 DESK CALENDAR STAGE -->
+        <div class="hero-stage reveal">
+          <div class="calendar-pedestal">
+            <div class="calendar-shadow-floor" aria-hidden="true"></div>
+
+            <div class="a6-stage" id="calendarStage" tabindex="0" role="region" aria-label="Interactive Kairos A6 Desk Calendar">
+              <!-- Real Steel Twin-Ring Binding Overlay -->
+              <img class="a6-rings" src="./assets/ring.png" alt="" draggable="false" aria-hidden="true" />
+
+              <!-- Stack thickness edges -->
+              <div class="a6-stack-depth" aria-hidden="true"></div>
+
+              <!-- Under Sheet (revealed during curl) -->
+              <div class="a6-sheet a6-under" id="underSheet" aria-hidden="true">
+                <div class="a6-under-shadow" id="underShadow"></div>
+                <div class="a6-face" id="underFace"></div>
+              </div>
+
+              <!-- Active Draggable / Curling Top Sheet -->
+              <div class="a6-sheet a6-active" id="activeSheet">
+                <div class="a6-face" id="activeFace"></div>
+                <div class="a6-curl-highlight" id="curlHighlight"></div>
+                <div class="a6-backface" id="backFace">
+                  <div class="a6-back-sheen"></div>
+                </div>
+              </div>
+
+              <!-- In-Card Overlays (Month Picker / Mini Weather) -->
+              <div class="a6-overlay" id="calOverlay" hidden>
+                <div class="a6-overlay-card" id="calOverlayCard"></div>
+              </div>
+            </div>
+
+            <!-- Interactive Controls Bar -->
+            <div class="stage-controls">
+              <div class="control-group">
+                <button class="ctrl-btn" id="btnPrevDay" type="button" title="上一天 (←)">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <button class="ctrl-btn ctrl-today" id="btnToday" type="button" data-i18n="cal.today">今天</button>
+                <button class="ctrl-btn" id="btnNextDay" type="button" title="下一天 (→)">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              </div>
+
+              <div class="paper-swatches" role="group" aria-label="Paper theme">
+                <button class="swatch active" data-paper="ivory" type="button" title="暖白纸">
+                  <span class="swatch-dot swatch-ivory"></span>
+                  <span data-i18n="paper.ivory">暖白</span>
+                </button>
+                <button class="swatch" data-paper="graphite" type="button" title="石墨纸">
+                  <span class="swatch-dot swatch-graphite"></span>
+                  <span data-i18n="paper.graphite">石墨</span>
+                </button>
+                <button class="swatch" data-paper="forest" type="button" title="节庆墨绿">
+                  <span class="swatch-dot swatch-forest"></span>
+                  <span data-i18n="paper.forest">墨绿</span>
+                </button>
+              </div>
+            </div>
+
+            <p class="drag-hint" id="dragHint" data-i18n="cal.hint">
+              ↑ 向上拖拽纸页体验 3D 翻页 · 勾选待办 · 点击月份或天气展开浮层
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 2: HIGH-VALUE BENTO FEATURES -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker" data-i18n="feat.kicker">核心价值</span>
+          <h2 class="section-title" data-i18n="feat.title">少即是多，每一处细节皆为长久陪伴。</h2>
+          <p class="section-sub" data-i18n="feat.sub">没有繁杂日程表的压迫感，却在抬眼之间给出日期、节气、天色与今日要事。</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-wide reveal">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="5" width="16" height="15" rx="3"></rect>
+                <path d="M8 3v4M12 3v4M16 3v4M9 14l2 2 4-4"></path>
+              </svg>
+            </div>
+            <h3 data-i18n="feat.c1.t">每日待办 + 离线节气日签兜底</h3>
+            <p data-i18n="feat.c1.d">纸面直接点击复选框打勾，支持一键顺延近 7 天未完成事项；当天没有待办时，自动呈现离线内置的二十四节气三候与 64 条四季短笺，过去与未来每一页都自然饱满。</p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"></path>
+                <path d="M12 12 20 7.5M12 12v9M12 12 4 7.5"></path>
+              </svg>
+            </div>
+            <h3 data-i18n="feat.c2.t">真实 A6 比例与 Metal 翻页</h3>
+            <p data-i18n="feat.c2.d">105×148 mm 实体比例，支持直尺毫米级屏幕校准；实时纸张弯曲网格、纸背渲染与阻尼归位，支持连续 10 次独立滑动排队。</p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="12" r="5"></circle>
+                <path d="M15.5 6.5a6.5 6.5 0 1 1-4.8 11.4"></path>
+              </svg>
+            </div>
+            <h3 data-i18n="feat.c3.t">干支农历 & 二十四节气</h3>
+            <p data-i18n="feat.c3.d">基于天文黄经精确推算全年二十四节气，内置闰月、干支生肖、传统节日朱砂标与低调节庆纸面，全年份离线精准。</p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="14" rx="2.5"></rect>
+                <path d="M8 20h8M12 18v2M7 9h4M15 9h2"></path>
+              </svg>
+            </div>
+            <h3 data-i18n="feat.c4.t">贴合壁纸 · 防误触手势</h3>
+            <p data-i18n="feat.c4.d">默认固定在壁纸之上、普通窗口之下，也可随时切换普通窗口模式；智能过滤触控板惯性与滚轮误触，拖动钢圈自由挪位。</p>
+          </article>
+
+          <article class="bento-card bento-wide reveal">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+            </div>
+            <h3 data-i18n="feat.c5.t">App Sandbox 零追踪，原生极致轻量</h3>
+            <p data-i18n="feat.c5.d">纯原生 Swift 5 + AppKit + Metal 打造，安装包不足 6 MB，无登录账号、无埋点统计，完整声明 PrivacyInfo.xcprivacy，MIT 协议开源可审计。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 3: INTERACTIVE PAPER THEATRE -->
+    <section class="section section-alt" id="theatre">
+      <div class="container">
+        <div class="split-showcase">
+          <div class="showcase-copy reveal">
+            <span class="section-kicker" data-i18n="theatre.kicker">翻页小剧场 · Paper Theatre</span>
+            <h2 class="section-title" data-i18n="theatre.title">十二个月，十二则藏在纸页里的七幕微故事。</h2>
+            <p class="section-sub" data-i18n="theatre.sub">
+              每一天翻过一页，雪狐便多走一步，纸船便更近灯塔一寸。拖动下方滑块或点击回放，预览这一周七天的诗意流转。
+            </p>
+
+            <div class="story-tabs" id="storyTabs" role="tablist">
+              <button class="tab-pill active" data-story="12" type="button" data-i18n="theatre.s12">十二月 · 雪狐</button>
+              <button class="tab-pill" data-story="3" type="button" data-i18n="theatre.s3">三月 · 纸船</button>
+              <button class="tab-pill" data-story="10" type="button" data-i18n="theatre.s10">十月 · 望月</button>
+            </div>
+
+            <div class="theatre-caption-box">
+              <span class="act-badge" id="theatreActBadge">第 4 / 7 幕</span>
+              <p class="theatre-caption" id="theatreCaption">停下听风</p>
+            </div>
+
+            <div class="theatre-controls">
+              <button class="btn btn-primary btn-sm" id="btnPlayTheatre" type="button">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <span data-i18n="theatre.play">回放一周</span>
+              </button>
+              <input type="range" id="theatreScrubber" min="0" max="100" value="50" class="styled-range" aria-label="Theatre progress" />
+            </div>
+          </div>
+
+          <div class="showcase-visual reveal">
+            <div class="theatre-frame">
+              <canvas id="theatreCanvas" width="680" height="360"></canvas>
+              <div class="theatre-days" id="theatreDays"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 4: INTERACTIVE SEASONAL PRINTS (岁时印谱) -->
+    <section class="section" id="prints">
+      <div class="container">
+        <div class="split-showcase split-reverse">
+          <div class="showcase-visual reveal">
+            <div class="print-studio">
+              <div class="print-frame" id="printFrame">
+                <canvas id="printCanvas" width="640" height="440"></canvas>
+                <div class="stamp-flash" id="stampFlash" aria-hidden="true"></div>
+                <div class="wallpaper-badge" id="wallpaperBadge" hidden>
+                  <span>✦</span>
+                  <span data-i18n="prints.unlocked">六印已成 · 可导出 3840×2160 4K 壁纸</span>
+                </div>
+              </div>
+              <div class="print-terms" id="printTerms"></div>
+            </div>
+          </div>
+
+          <div class="showcase-copy reveal">
+            <span class="section-kicker" data-i18n="prints.kicker">岁时印谱 · Seasonal Prints</span>
+            <h2 class="section-title" data-i18n="prints.title">一季六印，集齐二十四节气的东方版画。</h2>
+            <p class="section-sub" data-i18n="prints.sub">
+              每逢节气，亲手为当季画卷落下一枚朱砂印，逐层叠印出山峦、流云、草木与飞鸟。集满六印即可一键保存 4K 高清桌面壁纸。
+            </p>
+
+            <div class="season-tabs" id="seasonTabs">
+              <button class="tab-pill active" data-season="winter" type="button" data-i18n="prints.winter">冬 · 玄冥</button>
+              <button class="tab-pill" data-season="spring" type="button" data-i18n="prints.spring">春 · 东君</button>
+              <button class="tab-pill" data-season="summer" type="button" data-i18n="prints.summer">夏 · 熏风</button>
+              <button class="tab-pill" data-season="autumn" type="button" data-i18n="prints.autumn">秋 · 素商</button>
+            </div>
+
+            <div class="print-actions">
+              <button class="btn btn-seal" id="btnStampSeal" type="button">
+                <span class="seal-mark">印</span>
+                <span id="stampBtnText" data-i18n="prints.stamp">落一枚节气印</span>
+              </button>
+              <button class="btn btn-ghost btn-sm" id="btnResetPrint" type="button" data-i18n="prints.reset">重置试印</button>
+            </div>
+            <p class="print-progress-note" id="printProgressNote"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 5: ATMOSPHERIC WEATHER & MENU BAR LIVE LAB -->
+    <section class="section section-alt" id="labs">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker" data-i18n="labs.kicker">实时交互实验室</span>
+          <h2 class="section-title" data-i18n="labs.title">天色入纸，状态栏亦随心而变。</h2>
+          <p class="section-sub" data-i18n="labs.sub">直接点击切换不同天色与 8 种 macOS 原生状态栏形态，感受真实桌面体验。</p>
+        </div>
+
+        <div class="labs-grid">
+          <!-- Left: Atmospheric Weather Card -->
+          <div class="lab-card reveal">
+            <div class="lab-head">
+              <div>
+                <h3 data-i18n="labs.wxTitle">晴雨签 · 氛围天气详情</h3>
+                <p data-i18n="labs.wxSub">Open-Meteo 免 Key · 前 31 天至后 15 天 · 5 日预报条</p>
+              </div>
+              <div class="mini-switcher" id="weatherModeTabs">
+                <button class="mini-pill active" data-wx="clear" type="button" data-i18n="wx.clear">晴</button>
+                <button class="mini-pill" data-wx="rain" type="button" data-i18n="wx.rain">雨</button>
+                <button class="mini-pill" data-wx="snow" type="button" data-i18n="wx.snow">雪</button>
+                <button class="mini-pill" data-wx="cloud" type="button" data-i18n="wx.cloud">阴</button>
+              </div>
+            </div>
+
+            <div class="wx-preview" id="wxPreview" data-condition="clear">
+              <div class="wx-hero">
+                <div class="wx-halo" aria-hidden="true"></div>
+                <div class="wx-loc-row">
+                  <span class="wx-city">📍 <strong id="wxCity">上海</strong> <span class="wx-region" id="wxRegion">· 中国</span></span>
+                  <span class="wx-pill" id="wxBadge" data-i18n="wx.live">实况</span>
+                </div>
+                <div class="wx-main-row">
+                  <div class="wx-temp-wrap">
+                    <span class="wx-temp" id="wxTemp">0°</span><span class="wx-unit">C</span>
+                  </div>
+                  <div class="wx-cond-col">
+                    <div class="wx-cond" id="wxCond">晴</div>
+                    <div class="wx-feel" id="wxFeel">体感严寒</div>
+                  </div>
+                  <div class="wx-emblem" id="wxEmblem" aria-hidden="true">☀️</div>
+                </div>
+                <div class="wx-range-row">
+                  <span id="wxLow">低 -3°</span>
+                  <div class="wx-bar"><span class="wx-dot" id="wxDot" style="left:60%"></span></div>
+                  <span id="wxHigh">高 2°</span>
+                </div>
+              </div>
+
+              <div class="wx-metrics" id="wxMetrics"></div>
+              <div class="wx-forecast" id="wxForecast"></div>
+            </div>
+          </div>
+
+          <!-- Right: Interactive macOS Menu Bar Simulator -->
+          <div class="lab-card reveal">
+            <div class="lab-head">
+              <div>
+                <h3 data-i18n="labs.mbTitle">8 种原生菜单栏显示形态</h3>
+                <p data-i18n="labs.mbSub">18×18 pt 矢量模板图标，浅深色壁纸自动反色</p>
+              </div>
+              <button class="mini-pill" id="mbWallpaperToggle" type="button" data-i18n="labs.mbToggle">切换深色菜单栏</button>
+            </div>
+
+            <div class="macos-menubar-wrap" id="macosBarWrap" data-bar-theme="light">
+              <div class="macos-menubar">
+                <div class="mb-left">
+                  <span class="apple-mark"></span>
+                  <strong>Finder</strong>
+                  <span class="mb-muted">File</span>
+                  <span class="mb-muted">Edit</span>
+                  <span class="mb-muted">View</span>
+                </div>
+                <div class="mb-right">
+                  <div class="kairos-status-item" id="kairosStatusPreview" title="知时"></div>
+                  <span class="mb-sys">Wi‑Fi</span>
+                  <span class="mb-sys">100%</span>
+                  <span class="mb-sys">12月28日 20:20</span>
+                </div>
+              </div>
+              <p class="mb-tooltip-preview" id="mbTooltipPreview"></p>
+            </div>
+
+            <div class="mb-style-grid" id="mbStyleGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 6: LOCAL LETTERS & NATIVE ARCHITECTURE -->
+    <section class="section" id="letters">
+      <div class="container">
+        <div class="letters-grid">
+          <div class="envelope-card reveal" id="envelopeCard">
+            <span class="section-kicker" data-i18n="mail.kicker">知时邮局 · Local Letters</span>
+            <h3 data-i18n="mail.title">给未来的自己写一封仅存本机的信。</h3>
+            <p class="envelope-desc" data-i18n="mail.desc">
+              最多 500 字，封存于本机沙盒，不上传任何服务器。收信日到来时，纸页顶部悄然浮现一枚「有信」印记。
+            </p>
+            <div class="envelope-visual" id="envelopeVisual" role="button" tabindex="0" aria-label="Open sample letter">
+              <div class="env-flap"></div>
+              <div class="env-letter">
+                <div class="env-date" data-i18n="mail.sampleDate">寄自 2026年12月 · 收信日 2027年立春</div>
+                <p data-i18n="mail.sampleBody">「愿翻到这一页的你，依然保持自己的节气与步调，不被喧嚣催促。」</p>
+              </div>
+              <div class="env-pocket">
+                <span class="wax-seal" id="waxSeal">拆</span>
+              </div>
+            </div>
+            <span class="env-hint" id="envHint" data-i18n="mail.hint">点击火漆封口拆阅示例信件</span>
+          </div>
+
+          <div class="arch-card reveal">
+            <span class="section-kicker" data-i18n="arch.kicker">工程与隐私承诺</span>
+            <h3 data-i18n="arch.title">像打磨实体器物一样写原生 macOS 软件。</h3>
+            <ul class="arch-list">
+              <li>
+                <span class="arch-key">Swift 5 + AppKit + Metal</span>
+                <span class="arch-val" data-i18n="arch.v1">零 Electron / 零 WebView，极低内存与电量占用</span>
+              </li>
+              <li>
+                <span class="arch-key" data-i18n="arch.k2">零第三方依赖</span>
+                <span class="arch-val" data-i18n="arch.v2">从天文节气算法到翻页网格全部原生手写</span>
+              </li>
+              <li>
+                <span class="arch-key">App Sandbox</span>
+                <span class="arch-val" data-i18n="arch.v3">仅申请最小网络与可选天气位置权限，零埋点追踪</span>
+              </li>
+              <li>
+                <span class="arch-key" data-i18n="arch.k4">无障碍与键盘优先</span>
+                <span class="arch-val" data-i18n="arch.v4">全流程 Tab 导航、VoiceOver 播报、尊重减少动态效果</span>
+              </li>
+              <li>
+                <span class="arch-key">MIT License</span>
+                <span class="arch-val" data-i18n="arch.v5">全部源码与离线材质烘焙脚本公开可审阅</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 7: DOWNLOAD & INSTALL -->
+    <section class="section section-download" id="download">
+      <div class="container">
+        <div class="download-shell reveal">
+          <div class="download-head">
+            <img src="./assets/app-icon.png" alt="Kairos" width="64" height="64" class="dl-icon" />
+            <h2 data-i18n="dl.title">立即把知时放上你的 Mac 桌面</h2>
+            <p data-i18n="dl.sub">完全免费开源 · 支持 macOS 14.0 Sonoma 及以上 · 按芯片架构独立打包</p>
+          </div>
+
+          <div class="dl-cards">
+            <a class="dl-card dl-recommended" href="https://github.com/JohnVIP/Kairos/releases/latest" target="_blank" rel="noopener noreferrer">
+              <div class="dl-card-top">
+                <span class="dl-chip">Apple Silicon</span>
+                <span class="dl-rec-badge" data-i18n="dl.rec">推荐 · M1–M4</span>
+              </div>
+              <strong class="dl-arch">macOS (arm64)</strong>
+              <span class="dl-meta">DMG / ZIP · SHA256</span>
+              <span class="dl-go" data-i18n="dl.go">前往 GitHub Releases 下载 →</span>
+            </a>
+
+            <a class="dl-card" href="https://github.com/JohnVIP/Kairos/releases/latest" target="_blank" rel="noopener noreferrer">
+              <div class="dl-card-top">
+                <span class="dl-chip">Intel Mac</span>
+                <span class="dl-rec-badge dl-badge-muted">x86_64</span>
+              </div>
+              <strong class="dl-arch">macOS (x86_64)</strong>
+              <span class="dl-meta">DMG / ZIP · SHA256</span>
+              <span class="dl-go" data-i18n="dl.go">前往 GitHub Releases 下载 →</span>
+            </a>
+          </div>
+
+          <details class="install-tip">
+            <summary data-i18n="dl.tipTitle">首次打开遇到“无法验证开发者”？点击查看一步放行命令</summary>
+            <div class="install-tip-body">
+              <p data-i18n="dl.tipDesc">
+                开源发行包当前采用本地 ad-hoc 签名（暂未接入 Apple Developer ID 公证）。将 Kairos.app 拖入「应用程序」后，可在访达右键选择「打开」，或在终端运行：
+              </p>
+              <div class="code-copy-box">
+                <code id="quarantineCmd">xattr -dr com.apple.quarantine /Applications/Kairos.app</code>
+                <button class="copy-btn" id="btnCopyCmd" type="button" data-i18n="dl.copy">复制</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./assets/app-icon.png" alt="Kairos" width="22" height="22" />
+        <span><strong>知时 Kairos</strong> · MIT License</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/JohnVIP/Kairos" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/JohnVIP/Kairos/releases" target="_blank" rel="noopener noreferrer" data-i18n="foot.releases">版本发布</a>
+        <a href="https://github.com/JohnVIP/Kairos/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-i18n="foot.changelog">更新日志</a>
+        <a href="https://github.com/JohnVIP/Kairos/issues" target="_blank" rel="noopener noreferrer" data-i18n="foot.issues">问题反馈</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
