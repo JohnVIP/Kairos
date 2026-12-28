@@ -129,26 +129,17 @@
             <div class="calendar-shadow-floor" aria-hidden="true"></div>
 
             <div class="a6-stage" id="calendarStage" tabindex="0" role="region" aria-label="Interactive Kairos A6 Desk Calendar">
-              <!-- Real Steel Twin-Ring Binding Overlay -->
-              <img class="a6-rings" src="./assets/ring.png" alt="" draggable="false" aria-hidden="true" />
+              <!-- Layer 1: Rear steel rings + stack edges + static/under paper sheet with punched holes -->
+              <canvas class="a6-layer a6-base-canvas" id="sceneBaseCanvas" width="712" height="1040"></canvas>
 
-              <!-- Stack thickness edges -->
-              <div class="a6-stack-depth" aria-hidden="true"></div>
+              <!-- Layer 2: Native-ported WebGL 3D cylindrical curl mesh + cast shadow -->
+              <canvas class="a6-layer a6-webgl-canvas" id="flipWebGLCanvas" width="712" height="1040" hidden></canvas>
 
-              <!-- Under Sheet (revealed during curl) -->
-              <div class="a6-sheet a6-under" id="underSheet" aria-hidden="true">
-                <div class="a6-under-shadow" id="underShadow"></div>
-                <div class="a6-face" id="underFace"></div>
-              </div>
+              <!-- Layer 3: Front steel twin-ring arches (always in front of turning paper) -->
+              <canvas class="a6-layer a6-rings-canvas" id="ringsFrontCanvas" width="712" height="1040"></canvas>
 
-              <!-- Active Draggable / Curling Top Sheet -->
-              <div class="a6-sheet a6-active" id="activeSheet">
-                <div class="a6-face" id="activeFace"></div>
-                <div class="a6-curl-highlight" id="curlHighlight"></div>
-                <div class="a6-backface" id="backFace">
-                  <div class="a6-back-sheen"></div>
-                </div>
-              </div>
+              <!-- Layer 4: Transparent accessible hit zones when idle -->
+              <div class="a6-hotspots" id="paperHotspots"></div>
 
               <!-- In-Card Overlays (Month Picker / Mini Weather) -->
               <div class="a6-overlay" id="calOverlay" hidden>
@@ -552,6 +543,6 @@
     </div>
   </footer>
 
-  <script src="./app.js" defer></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

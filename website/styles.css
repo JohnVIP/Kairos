@@ -408,89 +408,62 @@ html[data-theme="dark"] .btn-seal { color: #191210; }
 
 .a6-stage {
   position: relative;
-  width: 340px;
-  height: 510px;
-  perspective: 1450px;
+  width: 356px;
+  height: 520px;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
   outline: none;
-}
-
-.a6-rings {
-  position: absolute;
-  top: 2px;
-  left: 0;
-  width: 340px;
-  height: 52px;
-  z-index: 12;
-  pointer-events: none;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.16));
-}
-
-.a6-stack-depth {
-  position: absolute;
-  top: 38px;
-  left: 2px;
-  width: 336px;
-  height: 472px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, #dcd9cf 0%, #cfc9bc 100%);
-  box-shadow: 0 24px 54px rgba(14, 20, 18, 0.24), 0 6px 14px rgba(14, 20, 18, 0.14);
-  z-index: 1;
-}
-html[data-theme="dark"] .a6-stack-depth {
-  background: linear-gradient(180deg, #2b322e 0%, #1c221f 100%);
-  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55), 0 6px 14px rgba(0, 0, 0, 0.38);
-}
-
-.a6-sheet {
-  position: absolute;
-  top: 32px;
-  left: 0;
-  width: 340px;
-  height: 474px;
-  border-radius: 22px;
-  transform-origin: center 14px;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-.a6-under {
-  z-index: 2;
-  overflow: hidden;
-  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
-}
-
-.a6-under-shadow {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.06) 50%, transparent 100%);
-  opacity: 0;
-  transition: opacity 0.08s linear;
-}
-
-.a6-active {
-  z-index: 5;
   cursor: grab;
+  filter: drop-shadow(0 26px 46px rgba(14, 20, 18, 0.22));
 }
-.a6-active.dragging { cursor: grabbing; }
+html[data-theme="dark"] .a6-stage {
+  filter: drop-shadow(0 30px 54px rgba(0, 0, 0, 0.54));
+}
+.a6-stage.dragging { cursor: grabbing; }
 
-.a6-face {
+.a6-layer {
   position: absolute;
   inset: 0;
-  border-radius: 22px;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  background-size: cover;
-  background-position: center;
-  padding: 30px 22px 20px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  width: 356px;
+  height: 520px;
+  display: block;
+  pointer-events: none;
+}
+.a6-base-canvas { z-index: 1; }
+.a6-webgl-canvas { z-index: 3; }
+.a6-webgl-canvas[hidden] { display: none; }
+.a6-rings-canvas { z-index: 5; }
+
+.a6-hotspots {
+  position: absolute;
+  left: 8px;
+  top: 34px;
+  width: 340px;
+  height: 476px;
+  z-index: 6;
+  pointer-events: none;
+}
+.a6-hotspot {
+  position: absolute;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+.a6-hotspot:hover {
+  background: rgba(77, 108, 87, 0.10);
+  border-color: rgba(77, 108, 87, 0.28);
+}
+.a6-hotspot-check {
+  border-radius: 6px;
+}
+.a6-hotspot-check:hover {
+  background: rgba(77, 108, 87, 0.14);
+  border-color: transparent;
 }
 
 .a6-face[data-paper="ivory"] {
@@ -758,10 +731,10 @@ html[data-theme="dark"] .a6-stack-depth {
 /* In-Card Calendar Overlay */
 .a6-overlay {
   position: absolute;
-  top: 32px;
-  left: 0;
+  top: 34px;
+  left: 8px;
   width: 340px;
-  height: 474px;
+  height: 476px;
   border-radius: 22px;
   background: rgba(16, 22, 19, 0.38);
   backdrop-filter: blur(3px);

@@ -1,3 +1,13 @@
+import {
+  DESIGN,
+  PageGeometry,
+  PageMotion,
+  WebGLPaperFlip,
+  drawRoundedRectPath,
+  drawPunchedHoles,
+  drawWireHalf,
+} from './flip-engine.js';
+
 (() => {
   'use strict';
 
@@ -262,7 +272,7 @@
   });
 
   /* ========================================================================
-     3. LIVE 3D PHYSICS-DRIVEN FLIP-PAGE A6 DESK CALENDAR
+     3. NATIVE-GRADE WEBGL 3D CYLINDRICAL PAGE CURL & TWIN-RING CALENDAR
      ======================================================================== */
   const todayDate = new Date();
   todayDate.setHours(12, 0, 0, 0);
@@ -273,8 +283,8 @@
 
   const todoMap = new Map();
   todoMap.set(dateKey(todayDate), [
-    { id: 1, zh: '向上拖拽体验 3D 翻页', en: 'Drag upward to flip in 3D', done: false },
-    { id: 2, zh: '点此复选框直接打勾', en: 'Click checkbox on paper', done: true }
+    { id: 1, zh: '向上拖拽体验真 3D 卷页', en: 'Drag upward for real 3D curl', done: false },
+    { id: 2, zh: '点此复选框直接打勾', en: 'Click checkbox right on paper', done: true }
   ]);
 
   const DAILY_NOTES = [
@@ -309,271 +319,585 @@
     }
   }
 
-  function buildFaceHTML(d) {
-    const isToday = dateKey(d) === dateKey(todayDate);
-    const lunar = getLunarInfo(d);
-    const wd = d.getDay();
-    const eyebrow = currentLang === 'zh'
-      ? `${WEEKDAYS_ZH[wd]} · ${lunar.badge || WEEKDAYS_EN[wd]}`
-      : `${WEEKDAYS_EN[wd]}${lunar.badge ? ' · ' + lunar.badge : ''}`;
-    const todos = todoMap.get(dateKey(d)) || [];
-    const wxTemps = [
-      { ic: '☀️', cur: '2°C', condZh: '晴', condEn: 'Clear', range: '-2°/5°' },
-      { ic: '⛅', cur: '5°C', condZh: '多云', condEn: 'Cloudy', range: '0°/7°' },
-      { ic: '🌧️', cur: '7°C', condZh: '小雨', condEn: 'Rain', range: '3°/9°' },
-      { ic: '❄️', cur: '0°C', condZh: '小雪', condEn: 'Snow', range: '-4°/1°' }
-    ];
-    const wx = wxTemps[Math.abs(d.getDate()) % wxTemps.length];
-
-    let bottomHTML = '';
-    if (todos.length > 0) {
-      const doneCount = todos.filter((x) => x.done).length;
-      const headLeft = currentLang === 'zh' ? (isToday ? '今日待办' : '待办计划') : (isToday ? 'Today To-Do' : 'To-Do');
-      const headRight = doneCount === todos.length
-        ? (currentLang === 'zh' ? '全部完成 ✓' : 'All done ✓')
-        : `${doneCount}/${todos.length}`;
-      bottomHTML = `
-        <div class="p-card-head">
-          <span>${headLeft}</span>
-          <span class="p-card-count">${headRight}</span>
-        </div>
-        <div class="p-todo-list">
-          ${todos.map((item) => `
-            <button type="button" class="p-todo-item ${item.done ? 'done' : ''}" data-todo-id="${item.id}" data-day="${dateKey(d)}">
-              <span class="p-check">${item.done ? '✓' : ''}</span>
-              <span>${currentLang === 'zh' ? item.zh : item.en}</span>
-            </button>
-          `).join('')}
-        </div>`;
-    } else {
-      const note = DAILY_NOTES[Math.abs(d.getDate() + d.getMonth() * 3) % DAILY_NOTES.length];
-      bottomHTML = `
-        <div class="p-card-head">
-          <span>${currentLang === 'zh' ? note.zhTag : note.enTag}</span>
-          <span class="p-card-count">${currentLang === 'zh' ? '+ 记待办' : '+ Add To-Do'}</span>
-        </div>
-        <div class="p-note-text">${currentLang === 'zh' ? note.zh : note.en}</div>
-        <div class="p-note-foot">${currentLang === 'zh' ? note.zhSub : note.enSub}</div>`;
+  const PAPER_PALETTES = {
+    ivory: {
+      paper: '#faf9f5', edge: '#e3dfd3', ink: '#222b29', num: '#17201e',
+      muted: '#5e685f', accent: '#4d6c57', cardFill: 'rgba(235,236,231,0.78)',
+      line: 'rgba(65,79,62,0.14)', pillBg: 'rgba(166,70,51,0.13)', pillFg: '#a64633', dark: false
+    },
+    graphite: {
+      paper: '#313934', edge: '#242926', ink: '#edf1e6', num: '#f4f6ea',
+      muted: '#b7c0b4', accent: '#b3cb99', cardFill: 'rgba(65,75,66,0.58)',
+      line: 'rgba(220,226,216,0.14)', pillBg: 'rgba(179,203,153,0.18)', pillFg: '#b3cb99', dark: true
+    },
+    forest: {
+      paper: '#124332', edge: '#0d3128', ink: '#f3f3df', num: '#fffbed',
+      muted: '#c2d2b8', accent: '#ead29a', cardFill: 'rgba(33,76,62,0.62)',
+      line: 'rgba(225,202,145,0.24)', pillBg: 'rgba(234,210,154,0.20)', pillFg: '#ead29a', dark: true
     }
+  };
 
-    return `
-      <div class="p-masthead">
-        <button type="button" class="p-month-btn" data-open="month">
-          <span>${currentLang === 'zh' ? MONTHS_ZH[d.getMonth()] : MONTHS_EN[d.getMonth()]}</span>
-          <span class="chev">▾</span>
-        </button>
-        <div class="p-meta-right">
-          <div class="p-en-month">${MONTHS_EN[d.getMonth()]} ${d.getFullYear()}</div>
-          ${isToday
-            ? `<div class="p-today-tag">● ${currentLang === 'zh' ? '今日' : 'TODAY'}</div>`
-            : `<button type="button" class="p-today-tag" data-go="today">↩ ${currentLang === 'zh' ? '回到今天' : 'Today'}</button>`}
-        </div>
-      </div>
-
-      <div class="p-hero">
-        <div class="p-weekday">${eyebrow}</div>
-        <div class="p-day-num">${String(d.getDate()).padStart(2, '0')}</div>
-      </div>
-
-      <div class="p-folio" data-open="weather">
-        <div class="p-lunar-col">
-          <div class="p-lunar-main">
-            <span>${lunar.short}</span>
-            ${lunar.badge ? `<span class="p-lunar-pill">${lunar.badge}</span>` : ''}
-          </div>
-          <div class="p-sub">${currentLang === 'zh' ? '丙午马年 · 农历' : 'Lunar Almanac'}</div>
-        </div>
-        <div class="p-wx-col">
-          <div class="p-wx-main">
-            <span>${wx.ic}</span>
-            <span>${wx.cur}</span>
-            <span style="font-size:11.5px;font-weight:500;opacity:0.85">${currentLang === 'zh' ? wx.condZh : wx.condEn}</span>
-          </div>
-          <div class="p-wx-sub">
-            <span>${currentLang === 'zh' ? '上海' : 'Shanghai'}</span>
-            <span>${wx.range}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="p-bottom-card">${bottomHTML}</div>`;
+  // Preload baked paper stocks and twin-ring sprite sheet
+  const loadedAssets = { ivory: null, graphite: null, forest: null, ring: null };
+  function loadAsset(key, src) {
+    const img = new Image();
+    img.onload = () => {
+      loadedAssets[key] = img;
+      if (key === 'ring') drawFrontRingsLayer();
+      renderCalendarSheets();
+    };
+    img.src = src;
   }
+  loadAsset('ivory', './assets/ivory.png');
+  loadAsset('graphite', './assets/graphite.png');
+  loadAsset('forest', './assets/forest.png');
+  loadAsset('ring', './assets/ring.png');
 
-  const activeSheet = document.getElementById('activeSheet');
-  const activeFace = document.getElementById('activeFace');
-  const backFace = document.getElementById('backFace');
-  const underFace = document.getElementById('underFace');
-  const underShadow = document.getElementById('underShadow');
-  const curlHighlight = document.getElementById('curlHighlight');
+  const calendarStage = document.getElementById('calendarStage');
+  const sceneBaseCanvas = document.getElementById('sceneBaseCanvas');
+  const sceneBaseCtx = sceneBaseCanvas.getContext('2d');
+  const flipWebGLCanvas = document.getElementById('flipWebGLCanvas');
+  const ringsFrontCanvas = document.getElementById('ringsFrontCanvas');
+  const ringsFrontCtx = ringsFrontCanvas.getContext('2d');
+  const paperHotspots = document.getElementById('paperHotspots');
   const calOverlay = document.getElementById('calOverlay');
   const calOverlayCard = document.getElementById('calOverlayCard');
   const dragHint = document.getElementById('dragHint');
+
+  const webglFlip = new WebGLPaperFlip(flipWebGLCanvas);
+  const offscreenPage = document.createElement('canvas');
+  offscreenPage.width = DESIGN.paperWidth * 2;
+  offscreenPage.height = DESIGN.sheetHeight * 2;
+  const offscreenCtx = offscreenPage.getContext('2d');
 
   function effectivePaperFor(d) {
     if (!manualPaper && d.getMonth() === 11 && d.getDate() === 25) return 'forest';
     return currentPaper;
   }
 
-  function renderCalendarSheets(underDate = addDays(viewDate, 1)) {
-    const p1 = effectivePaperFor(viewDate);
-    const p2 = effectivePaperFor(underDate);
-    activeFace.dataset.paper = p1;
-    backFace.dataset.paper = p1;
-    underFace.dataset.paper = p2;
-    activeFace.innerHTML = buildFaceHTML(viewDate);
-    underFace.innerHTML = buildFaceHTML(underDate);
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+    const isAscii = /^[\x00-\x7F\s—–“”‘’]+$/.test(text);
+    const tokens = isAscii ? text.split(/(\s+)/) : Array.from(text);
+    let line = '';
+    let row = 0;
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      const test = line + tok;
+      if (ctx.measureText(test).width > maxWidth && line.trim().length > 0) {
+        if (row + 1 >= maxLines) {
+          ctx.fillText(line.trimEnd().slice(0, -1) + '…', x, y + row * lineHeight);
+          return;
+        }
+        ctx.fillText(line.trimEnd(), x, y + row * lineHeight);
+        line = tok.trimStart();
+        row++;
+      } else {
+        line = test;
+      }
+    }
+    if (line.trim()) ctx.fillText(line.trimEnd(), x, y + row * lineHeight);
   }
 
-  function setFlipTransform(progress, tiltBias = 0) {
-    const p = Math.max(0, Math.min(1, progress));
-    const angle = p * 172;
-    const skewZ = Math.sin(p * Math.PI) * tiltBias * 4.5;
-    activeSheet.style.transform = `rotateX(${angle.toFixed(2)}deg) rotateZ(${skewZ.toFixed(2)}deg)`;
-    curlHighlight.style.opacity = (Math.sin(p * Math.PI) * 0.72).toFixed(3);
-    underShadow.style.opacity = ((1 - p) * Math.sin(p * Math.PI) * 0.85).toFixed(3);
+  function paintPageToCanvas(canvas, d, paperKey, punchHoles = true) {
+    const ctx = canvas.getContext('2d');
+    const scale = 2;
+    const W = DESIGN.paperWidth;
+    const H = DESIGN.sheetHeight;
+    const pal = PAPER_PALETTES[paperKey] || PAPER_PALETTES.ivory;
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(scale, scale);
+
+    // Clip rounded paper sheet
+    drawRoundedRectPath(ctx, 0, 0, W, H, DESIGN.paperCorner);
+    ctx.save();
+    ctx.clip();
+
+    // Real baked paper texture
+    const stock = loadedAssets[paperKey];
+    if (stock && stock.complete && stock.naturalWidth) {
+      ctx.drawImage(stock, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = pal.paper;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Subtle paper edge highlight
+    ctx.strokeStyle = pal.dark ? 'rgba(255,255,255,0.06)' : 'rgba(34,43,41,0.08)';
+    ctx.lineWidth = 1;
+    drawRoundedRectPath(ctx, 0.5, 0.5, W - 1, H - 1, DESIGN.paperCorner);
+    ctx.stroke();
+
+    const isToday = dateKey(d) === dateKey(todayDate);
+    const lunar = getLunarInfo(d);
+    const wd = d.getDay();
+    const sans = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif';
+
+    // 1. Masthead
+    const monthTitle = currentLang === 'zh' ? MONTHS_ZH[d.getMonth()] : MONTHS_EN[d.getMonth()];
+    ctx.font = `600 22px ${sans}`;
+    ctx.fillStyle = pal.ink;
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.fillText(monthTitle, 24, 57);
+    const monthW = ctx.measureText(monthTitle).width;
+
+    // Subtle chevron next to month
+    ctx.strokeStyle = pal.muted;
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(24 + monthW + 7, 48.5);
+    ctx.lineTo(24 + monthW + 10.5, 52);
+    ctx.lineTo(24 + monthW + 14, 48.5);
+    ctx.stroke();
+
+    // Right English month/year & today indicator
+    ctx.textAlign = 'right';
+    ctx.font = `600 10.5px ${sans}`;
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(`${MONTHS_EN[d.getMonth()]}  ${d.getFullYear()}`, W - 24, 44);
+    ctx.font = `600 10px ${sans}`;
+    ctx.fillStyle = pal.accent;
+    if (isToday) {
+      const tLabel = currentLang === 'zh' ? '今日' : 'TODAY';
+      const lw = ctx.measureText(tLabel).width;
+      ctx.beginPath();
+      ctx.arc(W - 24 - lw - 6, 55.5, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillText(tLabel, W - 24, 59);
+    } else {
+      ctx.fillText(currentLang === 'zh' ? '↩ 回到今天' : '↩ Today', W - 24, 59);
+    }
+
+    // Masthead hairline
+    ctx.strokeStyle = pal.line;
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(24, 74);
+    ctx.lineTo(W - 24, 74);
+    ctx.stroke();
+
+    // 2. Hero Solar Centerpiece
+    const eyebrow = currentLang === 'zh'
+      ? `${WEEKDAYS_ZH[wd]}  ·  ${lunar.badge || WEEKDAYS_EN[wd]}`
+      : `${WEEKDAYS_EN[wd]}${lunar.badge ? '  ·  ' + lunar.badge : ''}`;
+    ctx.textAlign = 'center';
+    ctx.font = `500 12.5px ${sans}`;
+    ctx.fillStyle = pal.accent;
+    ctx.fillText(eyebrow, W / 2, 114);
+
+    ctx.font = `700 140px ${sans}`;
+    ctx.fillStyle = pal.num;
+    ctx.fillText(String(d.getDate()).padStart(2, '0'), W / 2, 246);
+
+    // 3. Dual-Info Folio: Lunar (left) & Weather (right)
+    ctx.strokeStyle = pal.line;
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(24, 286);
+    ctx.lineTo(W - 24, 286);
+    ctx.moveTo(W / 2, 298);
+    ctx.lineTo(W / 2, 344);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.font = `600 16px ${sans}`;
+    ctx.fillStyle = pal.ink;
+    ctx.fillText(lunar.short, 24, 319);
+    if (lunar.badge) {
+      const lw = ctx.measureText(lunar.short).width;
+      ctx.font = `600 9.5px ${sans}`;
+      const bw = ctx.measureText(lunar.badge).width + 10;
+      if (24 + lw + 6 + bw <= 160) {
+        drawRoundedRectPath(ctx, 24 + lw + 6, 305.5, bw, 16, 4.5);
+        ctx.fillStyle = pal.pillBg;
+        ctx.fill();
+        ctx.fillStyle = pal.pillFg;
+        ctx.textAlign = 'center';
+        ctx.fillText(lunar.badge, 24 + lw + 6 + bw / 2, 316.5);
+        ctx.textAlign = 'left';
+      }
+    }
+    ctx.font = `400 10.5px ${sans}`;
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(currentLang === 'zh' ? '丙午马年 · 农历' : 'Lunar Almanac', 24, 340);
+
+    const wxTemps = [
+      { ic: '☀', cur: '2°C', condZh: '晴', condEn: 'Clear', range: '-2°/5°' },
+      { ic: '⛅', cur: '5°C', condZh: '多云', condEn: 'Cloudy', range: '0°/7°' },
+      { ic: '🌧', cur: '7°C', condZh: '小雨', condEn: 'Rain', range: '3°/9°' },
+      { ic: '❄', cur: '0°C', condZh: '小雪', condEn: 'Snow', range: '-4°/1°' }
+    ];
+    const wx = wxTemps[Math.abs(d.getDate()) % wxTemps.length];
+    ctx.font = `600 15.5px ${sans}`;
+    ctx.fillStyle = pal.accent;
+    ctx.fillText(wx.ic, 182, 318);
+    ctx.fillStyle = pal.ink;
+    ctx.fillText(wx.cur, 203, 319);
+    const curW = ctx.measureText(wx.cur).width;
+    ctx.font = `500 11.5px ${sans}`;
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(currentLang === 'zh' ? wx.condZh : wx.condEn, 203 + curW + 6, 318);
+
+    ctx.font = `400 10.5px ${sans}`;
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(currentLang === 'zh' ? '上海' : 'Shanghai', 182, 340);
+    ctx.textAlign = 'right';
+    ctx.fillText(wx.range, W - 24, 340);
+    ctx.textAlign = 'left';
+
+    // 4. Bottom Card: Daily To-Do OR Offline Almanac Note
+    const cardX = 18, cardY = 366, cardW = W - 36, cardH = 88;
+    drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 13);
+    ctx.fillStyle = pal.cardFill;
+    ctx.fill();
+    ctx.strokeStyle = pal.line;
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    const todos = todoMap.get(dateKey(d)) || [];
+    if (todos.length > 0) {
+      const doneCount = todos.filter((x) => x.done).length;
+      const headLeft = currentLang === 'zh' ? (isToday ? '今日待办' : '待办计划') : (isToday ? 'Today To-Do' : 'To-Do');
+      const headRight = doneCount === todos.length
+        ? (currentLang === 'zh' ? '全部完成 ✓' : 'All done ✓')
+        : `${doneCount}/${todos.length}`;
+      ctx.font = `600 10.5px ${sans}`;
+      ctx.fillStyle = pal.accent;
+      ctx.fillText(headLeft, 30, 385);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = doneCount === todos.length ? pal.accent : pal.muted;
+      ctx.fillText(headRight, cardX + cardW - 12, 385);
+      ctx.textAlign = 'left';
+
+      todos.slice(0, 3).forEach((item, idx) => {
+        const rowY = 392 + idx * 18.5;
+        const boxX = 30, boxY = rowY + 3.5, boxR = 5.5;
+        ctx.save();
+        if (item.done) {
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.arc(boxX + boxR, boxY + boxR, boxR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = pal.dark ? pal.paper : '#fbf9ef';
+          ctx.lineWidth = 1.4;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(boxX + 3, boxY + 5.7);
+          ctx.lineTo(boxX + 4.9, boxY + 7.7);
+          ctx.lineTo(boxX + 8.3, boxY + 3.6);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = pal.accent;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(boxX + boxR, boxY + boxR, boxR - 0.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const label = currentLang === 'zh' ? item.zh : item.en;
+        ctx.font = `${item.done ? '400' : '500'} 12px ${sans}`;
+        ctx.fillStyle = item.done ? pal.muted : pal.ink;
+        ctx.fillText(label, 47, rowY + 13);
+        if (item.done) {
+          const tw = Math.min(255, ctx.measureText(label).width);
+          ctx.strokeStyle = pal.muted;
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(47, rowY + 9);
+          ctx.lineTo(47 + tw, rowY + 9);
+          ctx.stroke();
+        }
+      });
+    } else {
+      const note = DAILY_NOTES[Math.abs(d.getDate() + d.getMonth() * 3) % DAILY_NOTES.length];
+      ctx.font = `600 10.5px ${sans}`;
+      ctx.fillStyle = pal.accent;
+      ctx.fillText(currentLang === 'zh' ? note.zhTag : note.enTag, 30, 386);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(currentLang === 'zh' ? '+ 记待办' : '+ Add To-Do', cardX + cardW - 12, 386);
+      ctx.textAlign = 'left';
+
+      ctx.font = `500 13px ${sans}`;
+      ctx.fillStyle = pal.ink;
+      wrapCanvasText(ctx, currentLang === 'zh' ? note.zh : note.en, 30, 408, 280, 17.5, 2);
+      ctx.font = `400 10px ${sans}`;
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(currentLang === 'zh' ? note.zhSub : note.enSub, 30, 444);
+    }
+
+    ctx.restore(); // end paper clip
+
+    // 5. Punch the 12 real binding holes right through the sheet!
+    if (punchHoles) {
+      drawPunchedHoles(ctx, pal.dark, true);
+    }
+    ctx.restore();
   }
 
-  let animating = false;
-  let dragState = null;
+  function drawFrontRingsLayer() {
+    ringsFrontCtx.save();
+    ringsFrontCtx.setTransform(1, 0, 0, 1, 0, 0);
+    ringsFrontCtx.clearRect(0, 0, ringsFrontCanvas.width, ringsFrontCanvas.height);
+    ringsFrontCtx.scale(2, 2);
+    drawWireHalf(ringsFrontCtx, loadedAssets.ring, false);
+    ringsFrontCtx.restore();
+  }
 
-  function animateFlip(direction, fromProgress = 0, tiltBias = 0.25) {
-    if (animating) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const targetDate = addDays(viewDate, direction);
-    if (reduced) {
-      viewDate = targetDate;
-      setFlipTransform(0);
-      renderCalendarSheets();
+  const baseSheetCanvas = document.createElement('canvas');
+  baseSheetCanvas.width = DESIGN.paperWidth * 2;
+  baseSheetCanvas.height = DESIGN.sheetHeight * 2;
+
+  function drawBaseScene(baseDay) {
+    const pal = PAPER_PALETTES[effectivePaperFor(baseDay)] || PAPER_PALETTES.ivory;
+    paintPageToCanvas(baseSheetCanvas, baseDay, effectivePaperFor(baseDay), true);
+
+    const ctx = sceneBaseCtx;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, sceneBaseCanvas.width, sceneBaseCanvas.height);
+    ctx.scale(2, 2);
+
+    // 1. Rear steel ring halves (behind the paper, visible through the 12 punched holes!)
+    drawWireHalf(ctx, loadedAssets.ring, true);
+
+    // 2. Subtle lower paper stack edges at the very bottom (matches PaperPainter.swift)
+    ctx.save();
+    ctx.translate(DESIGN.paperOriginX, DESIGN.paperOriginY);
+    for (let i = 2; i >= 1; i--) {
+      const yOff = i * 1.5;
+      drawRoundedRectPath(ctx, 0.5, yOff, DESIGN.paperWidth - 1, DESIGN.sheetHeight, DESIGN.paperCorner);
+      ctx.fillStyle = pal.edge;
+      ctx.fill();
+    }
+    // 3. Top static / under paper sheet (with punched holes revealing rear rings!)
+    ctx.drawImage(baseSheetCanvas, 0, 0, DESIGN.paperWidth, DESIGN.sheetHeight);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function renderHotspots() {
+    const isToday = dateKey(viewDate) === dateKey(todayDate);
+    const todos = todoMap.get(dateKey(viewDate)) || [];
+    let html = `
+      <button type="button" class="a6-hotspot" data-open="month" aria-label="Month picker"
+        style="left:18px;top:34px;width:112px;height:32px;"></button>
+      <button type="button" class="a6-hotspot" data-open="weather" aria-label="Weather detail"
+        style="left:18px;top:286px;width:304px;height:68px;"></button>`;
+    if (!isToday) {
+      html += `<button type="button" class="a6-hotspot" data-go="today" aria-label="Back to today"
+        style="left:232px;top:46px;width:92px;height:22px;"></button>`;
+    }
+    todos.slice(0, 3).forEach((item, idx) => {
+      const rowY = 392 + idx * 18.5;
+      html += `<button type="button" class="a6-hotspot a6-hotspot-check" data-todo-id="${item.id}" data-day="${dateKey(viewDate)}"
+        aria-label="Toggle todo" style="left:24px;top:${rowY}px;width:292px;height:18px;"></button>`;
+    });
+    paperHotspots.innerHTML = html;
+  }
+
+  function renderCalendarSheets() {
+    drawFrontRingsLayer();
+    drawBaseScene(viewDate);
+    renderHotspots();
+  }
+
+  // Flip State Machine (1:1 with PageTurnEngine + PaperFlipView)
+  let flipState = {
+    active: false,
+    direction: 1,
+    progress: 0,
+    target: null,
+    bias: 0.78,
+    velocity: 0,
+    lastTime: 0,
+    settling: false,
+    settleFrom: 0,
+    settleTo: 0,
+    settleStart: 0,
+    settleDuration: 0.6,
+    settleVelocity: 0,
+    commit: false,
+    targetDay: null,
+    rafId: null,
+  };
+
+  function startFlipSession(direction, bias = 0.78) {
+    const targetDay = addDays(viewDate, direction);
+    const frontDay = direction > 0 ? viewDate : targetDay;
+    const baseDay = direction > 0 ? targetDay : viewDate;
+    const frontPaper = effectivePaperFor(frontDay);
+
+    paintPageToCanvas(offscreenPage, frontDay, frontPaper, true);
+    webglFlip.uploadPage(offscreenPage, frontPaper, loadedAssets[frontPaper]);
+    drawBaseScene(baseDay);
+
+    flipState.active = true;
+    flipState.direction = direction;
+    flipState.targetDay = targetDay;
+    flipState.bias = bias;
+    flipState.progress = direction > 0 ? 0 : 1;
+    flipState.target = null;
+    flipState.settling = false;
+    flipState.velocity = 0;
+    flipState.lastTime = performance.now() / 1000;
+
+    paperHotspots.style.display = 'none';
+    flipWebGLCanvas.hidden = false;
+    webglFlip.draw(flipState.progress, flipState.bias);
+    dragHint.classList.add('faded');
+  }
+
+  function finishFlipSession() {
+    cancelAnimationFrame(flipState.rafId);
+    flipState.rafId = null;
+    if (flipState.commit && flipState.targetDay) {
+      viewDate = flipState.targetDay;
+    }
+    flipState.active = false;
+    flipState.settling = false;
+    flipState.target = null;
+    drawBaseScene(viewDate);
+    renderHotspots();
+    flipWebGLCanvas.hidden = true;
+    webglFlip.clear();
+    paperHotspots.style.display = '';
+  }
+
+  function tickFlip(nowMs) {
+    const now = nowMs / 1000;
+    if (!flipState.active) return;
+
+    if (flipState.settling) {
+      const tNorm = (now - flipState.settleStart) / flipState.settleDuration;
+      if (tNorm < 1) {
+        const frac = PageMotion.fraction(tNorm, flipState.settleVelocity);
+        flipState.progress = flipState.settleFrom + (flipState.settleTo - flipState.settleFrom) * frac;
+        webglFlip.draw(flipState.progress, flipState.bias);
+        flipState.rafId = requestAnimationFrame(tickFlip);
+      } else {
+        flipState.progress = flipState.settleTo;
+        webglFlip.draw(flipState.progress, flipState.bias);
+        finishFlipSession();
+      }
       return;
     }
 
-    animating = true;
-    dragHint.classList.add('faded');
-    const isForward = direction > 0;
-    if (isForward) {
-      renderCalendarSheets(targetDate);
-    } else {
-      // Previous day curls down from the top rings onto current page.
-      underFace.dataset.paper = effectivePaperFor(viewDate);
-      underFace.innerHTML = buildFaceHTML(viewDate);
-      const prevPaper = effectivePaperFor(targetDate);
-      activeFace.dataset.paper = prevPaper;
-      backFace.dataset.paper = prevPaper;
-      activeFace.innerHTML = buildFaceHTML(targetDate);
-    }
-
-    const startP = isForward ? fromProgress : (1 - fromProgress);
-    const endP = isForward ? 1 : 0;
-    const duration = Math.max(240, Math.abs(endP - startP) * 520);
-    const startTime = performance.now();
-
-    function frame(now) {
-      const tNorm = Math.min(1, (now - startTime) / duration);
-      // Smooth cubic-out spring settle
-      const eased = 1 - Math.pow(1 - tNorm, 3.2);
-      const p = startP + (endP - startP) * eased;
-      setFlipTransform(p, tiltBias);
-      if (tNorm < 1) {
-        requestAnimationFrame(frame);
+    if (flipState.target !== null) {
+      const elapsed = Math.max(0.001, now - flipState.lastTime);
+      const next = PageMotion.follow(flipState.progress, flipState.target, elapsed);
+      flipState.velocity = (next - flipState.progress) / elapsed;
+      flipState.progress = next;
+      flipState.lastTime = now;
+      webglFlip.draw(flipState.progress, flipState.bias);
+      if (Math.abs(flipState.target - next) > 0.0005) {
+        flipState.rafId = requestAnimationFrame(tickFlip);
       } else {
-        viewDate = targetDate;
-        setFlipTransform(0);
-        renderCalendarSheets();
-        animating = false;
+        flipState.rafId = null;
       }
     }
-    requestAnimationFrame(frame);
   }
 
-  function springBack(fromProgress, tiltBias) {
-    animating = true;
-    const duration = 260;
-    const startTime = performance.now();
-    function frame(now) {
-      const tNorm = Math.min(1, (now - startTime) / duration);
-      const eased = 1 - Math.pow(1 - tNorm, 3);
-      setFlipTransform(fromProgress * (1 - eased), tiltBias);
-      if (tNorm < 1) {
-        requestAnimationFrame(frame);
-      } else {
-        setFlipTransform(0);
-        renderCalendarSheets();
-        animating = false;
-      }
+  function settleFlip(commit) {
+    flipState.commit = commit;
+    flipState.settling = true;
+    flipState.target = null;
+    flipState.settleFrom = flipState.progress;
+    flipState.settleTo = commit
+      ? (flipState.direction > 0 ? 1 : 0)
+      : (flipState.direction > 0 ? 0 : 1);
+    const dist = Math.abs(flipState.settleTo - flipState.settleFrom);
+    flipState.settleDuration = PageMotion.duration(dist, !commit, 0);
+    flipState.settleStart = performance.now() / 1000;
+    const signedDist = flipState.settleTo - flipState.settleFrom;
+    flipState.settleVelocity = Math.abs(signedDist) > 0.001
+      ? (flipState.velocity * flipState.settleDuration) / signedDist
+      : 0;
+    cancelAnimationFrame(flipState.rafId);
+    flipState.rafId = requestAnimationFrame(tickFlip);
+  }
+
+  function animateFlip(direction, bias = 0.78) {
+    if (flipState.active) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || !webglFlip.supported) {
+      viewDate = addDays(viewDate, direction);
+      renderCalendarSheets();
+      return;
     }
-    requestAnimationFrame(frame);
+    startFlipSession(direction, bias);
+    settleFlip(true);
   }
 
-  activeSheet.addEventListener('pointerdown', (e) => {
-    if (animating || !calOverlay.hidden) return;
-    if (e.target.closest('button, [data-open], [data-go]')) return;
-    const rect = activeSheet.getBoundingClientRect();
-    const bias = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+  // Pointer Drag Tracking on the A6 Calendar Stage (works even when drag starts over weather/todo hotspots!)
+  let dragState = null;
+  let lastDragEndTime = 0;
+
+  calendarStage.addEventListener('pointerdown', (e) => {
+    if (flipState.active || !calOverlay.hidden) return;
+    if (e.target.closest('.a6-overlay')) return;
+    const rect = calendarStage.getBoundingClientRect();
+    const bias = Math.max(-1, Math.min(1, ((e.clientX - rect.left) - rect.width / 2) / (rect.width * 0.4)));
     dragState = {
       id: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
       bias,
-      progress: 0,
+      moved: false,
       direction: 1,
-      moved: false
+      rawProgress: 0,
     };
-    activeSheet.classList.add('dragging');
-    activeSheet.setPointerCapture(e.pointerId);
   });
 
-  activeSheet.addEventListener('pointermove', (e) => {
+  calendarStage.addEventListener('pointermove', (e) => {
     if (!dragState || e.pointerId !== dragState.id) return;
     const dy = dragState.startY - e.clientY;
     const dx = dragState.startX - e.clientX;
-    const dist = Math.hypot(dx, dy);
-    if (dist > 6 && !dragState.moved) {
+    const metric = dy + dx * 0.42;
+    if (!dragState.moved && Math.hypot(dx, dy) > 8) {
       dragState.moved = true;
-      dragState.direction = (dy + dx * 0.45) >= 0 ? 1 : -1;
-      if (dragState.direction > 0) {
-        renderCalendarSheets(addDays(viewDate, 1));
-      } else {
-        const prev = addDays(viewDate, -1);
-        underFace.dataset.paper = effectivePaperFor(viewDate);
-        underFace.innerHTML = buildFaceHTML(viewDate);
-        const pp = effectivePaperFor(prev);
-        activeFace.dataset.paper = pp;
-        backFace.dataset.paper = pp;
-        activeFace.innerHTML = buildFaceHTML(prev);
+      calendarStage.classList.add('dragging');
+      try { calendarStage.setPointerCapture(e.pointerId); } catch (_) {}
+      dragState.direction = metric >= 0 ? 1 : -1;
+      if (webglFlip.supported) {
+        startFlipSession(dragState.direction, dragState.bias);
       }
     }
-    if (!dragState.moved) return;
-    const raw = (dy + dx * 0.45) / 240;
-    if (dragState.direction > 0) {
-      dragState.progress = Math.max(0, Math.min(0.95, raw));
-      setFlipTransform(dragState.progress, dragState.bias);
-    } else {
-      dragState.progress = Math.max(0, Math.min(0.95, -raw));
-      setFlipTransform(1 - dragState.progress, dragState.bias);
+    if (!dragState.moved || !flipState.active) return;
+    const disp = dragState.direction > 0 ? Math.max(0, metric) : Math.max(0, -metric);
+    const p = PageGeometry.resistantProgress(disp, 220);
+    dragState.rawProgress = p;
+    flipState.target = dragState.direction > 0 ? p : 1 - p;
+    if (!flipState.rafId) {
+      flipState.lastTime = performance.now() / 1000;
+      flipState.rafId = requestAnimationFrame(tickFlip);
     }
   });
 
   function endDrag(e) {
     if (!dragState || e.pointerId !== dragState.id) return;
-    activeSheet.classList.remove('dragging');
+    calendarStage.classList.remove('dragging');
     const st = dragState;
     dragState = null;
-    if (!st.moved) return;
-    if (st.progress > 0.22) {
-      animateFlip(st.direction, st.progress, st.bias);
-    } else if (st.direction > 0) {
-      springBack(st.progress, st.bias);
-    } else {
-      // Cancel reverse drag cleanly
-      setFlipTransform(0);
-      renderCalendarSheets();
-    }
+    if (!st.moved || !flipState.active) return;
+    lastDragEndTime = performance.now();
+    const commit = st.rawProgress > 0.24;
+    settleFlip(commit);
   }
-  activeSheet.addEventListener('pointerup', endDrag);
-  activeSheet.addEventListener('pointercancel', endDrag);
+  calendarStage.addEventListener('pointerup', endDrag);
+  calendarStage.addEventListener('pointercancel', endDrag);
 
-  // Direct paper click delegation (checkbox toggle, month overlay, weather preview, back to today)
-  activeFace.addEventListener('click', (e) => {
+  // Interactive Hotspot Delegation
+  paperHotspots.addEventListener('click', (e) => {
+    if (performance.now() - lastDragEndTime < 260) return;
     const todoBtn = e.target.closest('[data-todo-id]');
     if (todoBtn) {
       e.stopPropagation();
@@ -661,11 +985,12 @@
   document.getElementById('btnPrevDay').addEventListener('click', () => animateFlip(-1));
   document.getElementById('btnNextDay').addEventListener('click', () => animateFlip(1));
   document.getElementById('btnToday').addEventListener('click', () => {
+    if (flipState.active) return;
     viewDate = new Date(todayDate.getTime());
     renderCalendarSheets();
   });
 
-  document.getElementById('calendarStage').addEventListener('keydown', (e) => {
+  calendarStage.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); animateFlip(1); }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); animateFlip(-1); }
     if (e.key === 'Escape') calOverlay.hidden = true;
@@ -678,6 +1003,7 @@
   }
   document.querySelectorAll('.swatch').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (flipState.active) return;
       manualPaper = true;
       currentPaper = btn.dataset.paper;
       syncPaperSwatches();
