@@ -6,7 +6,7 @@ import {
   drawRoundedRectPath,
   drawPunchedHoles,
   drawWireHalf,
-} from './flip-engine.js';
+} from './flip-engine.js?v=20261228b';
 
 (() => {
   'use strict';
@@ -1594,6 +1594,7 @@ import {
     } catch (_) {}
   });
 
+  document.documentElement.classList.add('js-reveal');
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
@@ -1601,7 +1602,7 @@ import {
         observer.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.12 });
+  }, { threshold: 0.08 });
   document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
 
   // Initial render
