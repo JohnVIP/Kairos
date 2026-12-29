@@ -27,7 +27,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=20261229b" />
+  <link rel="stylesheet" href="./styles.css?v=20261229c" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
@@ -50,6 +50,7 @@
         <a href="#theatre" data-i18n="nav.theatre">小剧场</a>
         <a href="#prints" data-i18n="nav.prints">岁时印谱</a>
         <a href="#labs" data-i18n="nav.labs">天气与状态栏</a>
+        <a href="#faq" data-i18n="nav.faq">常见问题</a>
         <a href="#download" data-i18n="nav.download">下载</a>
       </nav>
 
@@ -436,14 +437,41 @@
             <p class="envelope-desc" data-i18n="mail.desc">
               最多 500 字，封存于本机沙盒，不上传任何服务器。收信日到来时，纸页顶部悄然浮现一枚「有信」印记。
             </p>
-            <div class="envelope-visual" id="envelopeVisual" role="button" tabindex="0" aria-label="Open sample letter">
-              <div class="env-flap"></div>
-              <div class="env-letter">
-                <div class="env-date" data-i18n="mail.sampleDate">寄自 2026年12月 · 收信日 2027年立春</div>
-                <p data-i18n="mail.sampleBody">「愿翻到这一页的你，依然保持自己的节气与步调，不被喧嚣催促。」</p>
-              </div>
-              <div class="env-pocket">
-                <span class="wax-seal" id="waxSeal">拆</span>
+            <div class="envelope-stage" id="envelopeVisual" role="button" tabindex="0" aria-label="Open sample letter">
+              <div class="env-wrapper">
+                <!-- Back interior of envelope -->
+                <div class="env-back"></div>
+
+                <!-- Sliding lined stationery letter -->
+                <div class="env-letter-sheet">
+                  <div class="env-letter-top">
+                    <span class="env-letter-tag" data-i18n="mail.sampleDate">寄自 2026年12月 · 收信日 2027年立春</span>
+                    <span class="env-letter-stamp">有信</span>
+                  </div>
+                  <p class="env-letter-body" data-i18n="mail.sampleBody">「愿翻到这一页的你，依然保持自己的节气与步调，不被喧嚣催促。」</p>
+                  <div class="env-letter-sign" data-i18n="mail.sampleSign">—— 留给未来的自己 · 仅存本机沙盒</div>
+                </div>
+
+                <!-- Front pocket with diagonal side folds & postmark -->
+                <div class="env-front-pocket">
+                  <div class="env-postmark" aria-hidden="true">
+                    <span class="pm-ring">知时<br />POST</span>
+                    <span class="pm-lines"></span>
+                  </div>
+                  <div class="env-mini-stamp" aria-hidden="true">
+                    <span>立春</span>
+                  </div>
+                  <div class="env-addr-lines" aria-hidden="true">
+                    <span data-i18n="mail.toLabel">收件人：未来的自己</span>
+                    <span data-i18n="mail.viaLabel">本机沙盒封存 · 零云端同步</span>
+                  </div>
+                </div>
+
+                <!-- 3D folding triangular top flap + wax seal -->
+                <div class="env-flap-wrap">
+                  <div class="env-flap-tri"></div>
+                  <span class="wax-seal" id="waxSeal" aria-hidden="true"><span>拆</span></span>
+                </div>
               </div>
             </div>
             <span class="env-hint" id="envHint" data-i18n="mail.hint">点击火漆封口拆阅示例信件</span>
@@ -475,6 +503,49 @@
               </li>
             </ul>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 6.5: FAQ / Q&A -->
+    <section class="section section-alt" id="faq">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker" data-i18n="faq.kicker">常见问题 · Q&amp;A</span>
+          <h2 class="section-title" data-i18n="faq.title">下载前你可能关心的几个问题。</h2>
+          <p class="section-sub" data-i18n="faq.sub">关于签名安装、隐私存储、天气定位与日常使用的清晰解答。</p>
+        </div>
+
+        <div class="faq-grid reveal">
+          <details class="faq-item" open>
+            <summary><span data-i18n="faq.q1">首次打开提示“无法验证开发者”怎么办？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+            <p data-i18n="faq.a1">开源版当前使用本地 ad-hoc 签名（暂未接入 Apple Developer ID 公证）。将 Kairos.app 拖入「应用程序」后，在访达右键点击应用选择「打开」即可放行；或在终端执行一次下方下载区的 xattr 命令。</p>
+          </details>
+
+          <details class="faq-item">
+            <summary><span data-i18n="faq.q2">我的待办、信件和印谱进度会上传服务器吗？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+            <p data-i18n="faq.a2">完全不会。知时没有账号系统、没有云同步、也没有任何埋点统计（详见 PrivacyInfo.xcprivacy）。所有待办、信件和岁时印谱进度都以本地文件形式保存在 macOS 应用沙盒内。</p>
+          </details>
+
+          <details class="faq-item">
+            <summary><span data-i18n="faq.q3">开着代理 / VPN 时，天气定位不准怎么办？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+            <p data-i18n="faq.a3">自动定位优先使用 macOS 原生 CoreLocation（不受代理影响），并在 GeoIP 兜底时校验本地时区以过滤远端节点。你也可以随时在「偏好设置 → 天气」中手动搜索指定城市，或完全隐藏天气。</p>
+          </details>
+
+          <details class="faq-item">
+            <summary><span data-i18n="faq.q4">如何移动台历位置，或避免误拖？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+            <p data-i18n="faq.a4">按住顶部的金属双钢圈即可自由拖动台历到屏幕任意角落；摆好位置后，在右键或状态栏菜单点击「锁定位置」，锁定后依然可以顺畅翻页、勾选待办与查看详情。</p>
+          </details>
+
+          <details class="faq-item">
+            <summary><span data-i18n="faq.q5">支持哪些 macOS 版本与芯片？占内存吗？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+            <p data-i18n="faq.a5">支持 macOS 14.0 Sonoma 及以上系统，GitHub Releases 分别提供原生 Apple Silicon（arm64）与 Intel（x86_64）独立安装包。纯 Swift + AppKit + Metal 原生编写，静止时几乎零 CPU 占用。</p>
+          </details>
+
+          <details class="faq-item">
+            <summary><span data-i18n="faq.q6">底部卡片可以切换回「每日 AI 事件」吗？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+            <p data-i18n="faq.a6">可以。默认底部卡片为「每日待办（无待办时自动展示离线节气日签）」；如果你希望追踪 PyTorch、Transformers 与 vLLM 官方发行记录，可在「偏好设置 → 外观 → 底部卡片」中一键切换。</p>
+          </details>
         </div>
       </div>
     </section>
@@ -543,6 +614,6 @@
     </div>
   </footer>
 
-  <script type="module" src="./app.js?v=20261228b"></script>
+  <script type="module" src="./app.js?v=20261229c"></script>
 </body>
 </html>
