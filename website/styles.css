@@ -951,7 +951,7 @@ html[data-theme="dark"] .ov-day.active { color: #141917; }
   margin-bottom: 0;
 }
 .bento-wide p {
-  max-width: 76ch;
+  max-width: none;
 }
 
 .bento-icon {
