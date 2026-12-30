@@ -380,9 +380,11 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
             note(updateStatus)
             updateButton.isEnabled = true
             switch updates.state {
-            case .checking, .downloading:
+            case .checking, .downloading, .installing:
                 updateButton.isEnabled = false
                 updateButton.title = "处理中…"
+            case .installReady:
+                updateButton.title = "安装并重启"
             case .ready:
                 updateButton.title = "在 Finder 中显示"
             case .available, .failed(.some, _):

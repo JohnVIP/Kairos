@@ -1,6 +1,7 @@
 import AppKit
 import CoreServices
 import CryptoKit
+import Sparkle
 
 struct ReleaseVersion: Comparable, CustomStringConvertible {
     let major: Int
@@ -157,7 +158,7 @@ extension Notification.Name {
 }
 
 @MainActor
-final class SoftwareUpdates {
+final class SoftwareUpdates: NSObject, SPUUpdaterDelegate {
     static let shared: SoftwareUpdates = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 30
@@ -169,6 +170,7 @@ final class SoftwareUpdates {
 
     enum State {
         case idle, checking, current, available(UpdateAsset), downloading(UpdateAsset), ready(UpdateAsset, URL)
+        case installReady(String), installing(String)
         case failed(UpdateAsset?, String)
 
         var status: String {
@@ -179,6 +181,8 @@ final class SoftwareUpdates {
             case .available(let asset): return "发现 v\(asset.version)，可以下载安装包。"
             case .downloading(let asset): return "正在下载 v\(asset.version)…"
             case .ready(let asset, _): return "v\(asset.version) 已下载并校验。退出知时后可安装。"
+            case .installReady(let version): return "v\(version) 已就绪，可以安装并重启。"
+            case .installing(let version): return "正在安装 v\(version) 并重启…"
             case .failed(_, let message): return message
             }
         }
@@ -186,11 +190,17 @@ final class SoftwareUpdates {
 
     private let client: UpdateClient
     private let defaults: UserDefaults
+    private var sparkle: SPUStandardUpdaterController?
+    private var pendingInstallation: (version: String, install: () -> Void)?
     private var timer: Timer?
     private var task: Task<Void, Never>?
     private var lastSuccess: Date?
     private(set) var state = State.idle {
         didSet { NotificationCenter.default.post(name: .kairosUpdateDidChange, object: self) }
+    }
+
+    var mayInstallOnTermination: Bool {
+        pendingInstallation != nil || sparkle?.updater.sessionInProgress == true
     }
 
     var currentVersion: String {
@@ -205,6 +215,7 @@ final class SoftwareUpdates {
         get { defaults.object(forKey: "automaticallyDownloadUpdates") as? Bool ?? true }
         set {
             defaults.set(newValue, forKey: "automaticallyDownloadUpdates")
+            sparkle?.updater.automaticallyDownloadsUpdates = newValue
             if newValue, case .available(let asset) = state { download(asset) }
         }
     }
@@ -212,10 +223,22 @@ final class SoftwareUpdates {
     init(client: UpdateClient, defaults: UserDefaults = .standard) {
         self.client = client
         self.defaults = defaults
+        super.init()
     }
 
     func start() {
-        guard timer == nil else { return }
+        guard timer == nil, sparkle == nil else { return }
+        if Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") != nil {
+            let controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: nil)
+            do {
+                try controller.updater.start()
+                sparkle = controller
+                controller.updater.automaticallyDownloadsUpdates = automaticallyDownloads
+                return
+            } catch {
+                state = .failed(nil, "应用内安装暂不可用，仍可下载安装包。")
+            }
+        }
         let timer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkIfDue() }
         }
@@ -230,6 +253,10 @@ final class SoftwareUpdates {
     }
 
     func check() {
+        if let sparkle {
+            if pendingInstallation == nil { sparkle.checkForUpdates(nil) }
+            return
+        }
         guard task == nil else { return }
         guard let version = ReleaseVersion(currentVersion) else {
             state = .failed(nil, "无法识别当前应用的版本号。")
@@ -261,6 +288,13 @@ final class SoftwareUpdates {
 
     func performPrimaryAction() {
         switch state {
+        case .installReady:
+            if let pendingInstallation {
+                state = .installing(pendingInstallation.version)
+                pendingInstallation.install()
+            }
+        case .installing:
+            break
         case .available(let asset), .failed(.some(let asset), _):
             download(asset)
         case .ready(let asset, let file):
@@ -271,6 +305,34 @@ final class SoftwareUpdates {
             }
         default:
             check()
+        }
+    }
+
+    func installationWasCanceled() {
+        if let pendingInstallation {
+            state = .installReady(pendingInstallation.version)
+        }
+    }
+
+    func feedURLString(for updater: SPUUpdater) -> String? {
+        let arch = UpdateClient.architecture
+        return "https://github.com/JohnVIP/Kairos/releases/latest/download/appcast-\(arch).xml"
+    }
+
+    func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
+                 immediateInstallationBlock install: @escaping () -> Void) -> Bool {
+        pendingInstallation = (item.displayVersionString, install)
+        state = .installReady(item.displayVersionString)
+        return true
+    }
+
+    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
+        guard let error = error as NSError? else { return }
+        pendingInstallation = nil
+        if error.domain == SUSparkleErrorDomain, error.code == Int(SUError.noUpdateError.rawValue) {
+            state = .current
+        } else {
+            state = .failed(nil, "应用内更新未完成。可重新检查，或从发行记录下载安装包。")
         }
     }
 

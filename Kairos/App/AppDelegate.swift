@@ -83,6 +83,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return true
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let updates = SoftwareUpdates.shared
+        guard updates.mayInstallOnTermination, postOffice?.hasUnsealedDraft == true else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = "还有一封未封存的信"
+        alert.informativeText = "退出后草稿会丢失。你可以先返回邮局处理这封信。"
+        alert.addButton(withTitle: "返回邮局")
+        alert.addButton(withTitle: "丢弃草稿并继续")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertSecondButtonReturn { return .terminateNow }
+        updates.installationWasCanceled()
+        openMail()
+        return .terminateCancel
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
@@ -178,9 +193,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(withTitle: "偏好设置…", action: #selector(openPreferences), keyEquivalent: ",")
         let updateTitle: String
-        if case .ready = SoftwareUpdates.shared.state {
+        switch SoftwareUpdates.shared.state {
+        case .ready, .installReady:
             updateTitle = "新版已下载…"
-        } else {
+        default:
             updateTitle = "检查更新…"
         }
         menu.addItem(withTitle: updateTitle, action: #selector(openUpdatePreferences), keyEquivalent: "")

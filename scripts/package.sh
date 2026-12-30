@@ -4,6 +4,11 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
+if [[ -n "${KAIROS_SPARKLE_TOOLS:-}" || -n "${KAIROS_RELEASE_NOTES:-}" ]]; then
+  : "${KAIROS_SPARKLE_TOOLS:?Set the absolute path to the Sparkle bin directory}"
+  : "${KAIROS_RELEASE_NOTES:?Set the absolute path to the bilingual release notes}"
+fi
+
 xcodegen generate
 
 iconset="$root/build/Kairos.iconset"
@@ -21,6 +26,7 @@ for arch in arm64 x86_64; do
   xcodebuild -scheme Kairos -configuration Release -derivedDataPath "$derived" ARCHS="$arch" ONLY_ACTIVE_ARCH=NO
 
   app="$derived/Build/Products/Release/Kairos.app"
+  codesign --verify --deep --strict "$app"
   version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
   zip_name="Kairos-${version}-macos-${arch}.zip"
   dmg_name="Kairos-${version}-macos-${arch}.dmg"
@@ -50,6 +56,11 @@ for arch in arm64 x86_64; do
 done
 
 rm -f "$vol_icns"
+if [[ -n "${KAIROS_SPARKLE_TOOLS:-}" ]]; then
+  python3 scripts/sign-update-feeds.py --build "$root/build" \
+    --sparkle-tools "$KAIROS_SPARKLE_TOOLS" --release-notes "$KAIROS_RELEASE_NOTES"
+  checksum_files+=("appcast-arm64.xml" "appcast-x86_64.xml")
+fi
 (cd "$root/build" && shasum -a 256 "${checksum_files[@]}" > SHA256SUMS.txt)
 
 for f in "${checksum_files[@]}"; do

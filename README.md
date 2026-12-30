@@ -109,6 +109,12 @@ xcodebuild -scheme Kairos -configuration Debug -derivedDataPath build test
 ./scripts/package.sh
 ```
 
+### Signed in-app updates
+
+For a public release, set `KAIROS_SPARKLE_TOOLS` to the Sparkle distribution’s `bin` directory and `KAIROS_RELEASE_NOTES` to the Chinese and English release notes when running `./scripts/package.sh`. The script uses the existing `com.ardenbuilder.kairos` signing key in the release Mac’s login Keychain. Upload both signed appcasts, the DMGs, the ZIPs, and `SHA256SUMS.txt` to the same latest GitHub Release. Keep the signed files unchanged after packaging.
+
+When an update is ready, choose **Install and Restart** under **Settings → Menu Bar & Startup → Software Update**. Sparkle can also apply a prepared update when Kairos quits.
+
 ## Project Structure
 
 ```text

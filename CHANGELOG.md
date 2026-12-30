@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-30
+
+### 简体中文
+
+- 自动下载并验证更新后，可在「偏好设置 → 菜单栏与启动 → 软件更新」点击「安装并重启」。
+- 更新包和更新源均有独立签名。安装服务验证签名后再替换应用。
+- 如果邮局有未封存的草稿，退出前会提示处理。
+
+### English
+
+- Once an update downloads and passes verification, choose **Install and Restart** in Settings → Menu Bar & Startup → Software Update.
+- Update packages and update feeds are signed. The installer verifies their signatures before replacing the app.
+- If a letter draft is still open or unsent, Kairos prompts you before quitting.
+
 ## [0.6.5] - 2026-12-30
 
 ### 简体中文

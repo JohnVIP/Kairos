@@ -19,6 +19,12 @@ final class PostOffice: NSWindowController, NSWindowDelegate, NSTextViewDelegate
     private var draft = ""
     private var draftDate: CivilDate?
     private var reading = false
+
+    var hasUnsealedDraft: Bool {
+        let text = selected == nil && window?.isVisible == true ? editor.string : draft
+        return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private var today: CivilDate { .today() }
 
     init(box: LetterBox = .shared) {

@@ -40,6 +40,7 @@
 		8700D3A3D3D22052276029B5 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3631AFC820F69AFBEF0E30E1 /* SettingsStore.swift */; };
 		939ED3B90813F98A485F0860 /* GestureAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43CD728B947F5EE340115152 /* GestureAdapter.swift */; };
 		AB756609BE2AEE9FB6DF4CAD /* TodoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE4983B688BAF993F1059B34 /* TodoStore.swift */; };
+		AD6CB5E8329F0D2E4F46145F /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 1A766CF1B80B12D280273622 /* Sparkle */; };
 		AE8A525B2F8E8CCBCBD63E1D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F697F05F95618155A43C5AD4 /* Assets.xcassets */; };
 		B5AE573C7446DBCB5F1C7399 /* FixtureNews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 007E83FAEBB4EB036D4071A0 /* FixtureNews.swift */; };
 		B965A58867F238F1A2C0284A /* AssetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F9199E011B34CC931061A7 /* AssetStore.swift */; };
@@ -137,6 +138,17 @@
 		F71DB2FAC94CEEAE0F3FAFE7 /* DesignMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignMetrics.swift; sourceTree = "<group>"; };
 		F7B35449A0654244DDBDFDB8 /* LunarCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunarCalendar.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		24C6A3A072BB8AE0177BCF37 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD6CB5E8329F0D2E4F46145F /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		12D49811887B6E854C932473 /* Desktop */ = {
@@ -333,6 +345,7 @@
 			buildPhases = (
 				01314336B9680736F168E2C1 /* Sources */,
 				42CA752220353C8A7A34E72D /* Resources */,
+				24C6A3A072BB8AE0177BCF37 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -340,6 +353,7 @@
 			);
 			name = Kairos;
 			packageProductDependencies = (
+				1A766CF1B80B12D280273622 /* Sparkle */,
 			);
 			productName = Kairos;
 			productReference = E43372EFD253509C9CD5A7F7 /* Kairos.app */;
@@ -383,6 +397,9 @@
 			);
 			mainGroup = 23257DD8B3B31B8BD8E7B367;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				51BABCD553492DE8483545A4 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 16603435C979DC7297604C00 /* Products */;
 			projectDirPath = "";
@@ -725,6 +742,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		51BABCD553492DE8483545A4 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = exactVersion;
+				version = 2.11.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1A766CF1B80B12D280273622 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 51BABCD553492DE8483545A4 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = E64FEF4991E8210A9E26C0F7 /* Project object */;
 }

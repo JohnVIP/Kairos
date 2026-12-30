@@ -108,6 +108,12 @@ xcodebuild -scheme Kairos -configuration Debug -derivedDataPath build test
 ./scripts/package.sh
 ```
 
+### 应用内安装更新
+
+公开发行时，运行 `./scripts/package.sh` 前将 `KAIROS_SPARKLE_TOOLS` 指向 Sparkle 发行包的 `bin` 目录，将 `KAIROS_RELEASE_NOTES` 指向中英文更新说明文件。脚本使用发行 Mac 登录钥匙串中已有的 `com.ardenbuilder.kairos` 更新签名密钥。将两份已签名的 appcast、DMG、ZIP 和 `SHA256SUMS.txt` 上传到同一个 GitHub 最新正式版。打包后请保留签名文件的原始内容。
+
+新版就绪后，可在「偏好设置 → 菜单栏与启动 → 软件更新」点击「安装并重启」。退出知时时，Sparkle 也可以安装已经准备好的更新。
+
 ## 目录结构
 
 ```text
