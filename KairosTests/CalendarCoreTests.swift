@@ -229,3 +229,35 @@ final class CalendarCoreTests: XCTestCase {
         XCTAssertEqual(scene.hitHoverTarget(at: todayBtnPoint), .todayButton)
     }
 }
+
+extension CalendarCoreTests {
+    @MainActor func testBackgroundDateNotificationsKeepHiddenCalendarAliveWithoutOpeningMail() async {
+        let first = CivilDate(year: 2026, month: 12, day: 30)
+        let clock = MutableClock(now: first.noonDate())
+        let desktop = DesktopWindowController(store: CalendarStore(clock: clock))
+        desktop.hideCalendar()
+        let delegate = AppDelegate(desktop: desktop)
+        delegate.observeCalendar()
+
+        let notifications: [(NotificationCenter, Notification.Name)] = [
+            (.default, .NSCalendarDayChanged),
+            (.default, .NSSystemClockDidChange),
+            (.default, .NSSystemTimeZoneDidChange),
+            (NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification)
+        ]
+        for (offset, (center, notification)) in notifications.enumerated() {
+            let changed = first.adding(days: offset + 1)
+            clock.now = changed.noonDate()
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                DispatchQueue.global().async {
+                    center.post(name: notification, object: nil)
+                    DispatchQueue.main.async { continuation.resume() }
+                }
+            }
+            XCTAssertEqual(desktop.store.today, changed)
+            XCTAssertEqual(desktop.store.viewingDay, changed)
+            XCTAssertNil(delegate.postOffice)
+            XCTAssertEqual(desktop.window?.isVisible, false)
+        }
+    }
+}

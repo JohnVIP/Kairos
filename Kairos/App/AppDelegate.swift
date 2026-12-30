@@ -1,5 +1,6 @@
 import AppKit
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var desktop: DesktopWindowController?
     private var statusItem: NSStatusItem?
@@ -11,8 +12,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var feedbackReset: DispatchWorkItem?
     private var scheduledRefreshInterval: TimeInterval?
     private var reconcileAfterTurn = false
-    private lazy var postOffice = PostOffice()
+    private(set) var postOffice: PostOffice?
     private var preferences: PreferencesWindowController?
+
+    init(desktop: DesktopWindowController? = nil) {
+        self.desktop = desktop
+        super.init()
+    }
+
+    deinit {
+        dayTimer?.invalidate()
+        newsTimer?.invalidate()
+        weatherTimer?.invalidate()
+    }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         if SingleInstance.handOffIfNeeded() {
@@ -98,7 +110,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func openMail() {
-        postOffice.present(day: desktop?.store.viewingDay ?? .today())
+        let office = postOffice ?? PostOffice()
+        postOffice = office
+        office.present(day: desktop?.store.viewingDay ?? .today())
     }
 
     func makeContextMenu() -> NSMenu {
@@ -270,7 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.mainMenu = main
     }
 
-    private func observeCalendar() {
+    func observeCalendar() {
         NotificationCenter.default.addObserver(self, selector: #selector(dayChanged), name: .NSCalendarDayChanged, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(dayChanged), name: NSWorkspace.didWakeNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(refreshAfterWake), name: NSWorkspace.didWakeNotification, object: nil)
@@ -279,21 +293,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         desktop?.scene.onTurnIdle = { [weak self] in
             guard let self, self.reconcileAfterTurn else { return }
             self.reconcileAfterTurn = false
-            self.dayChanged()
+            self.reconcileCalendarDay()
         }
         dayTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             self?.dayChanged()
         }
     }
 
-    @objc private func dayChanged() {
+    // Calendar and clock notifications can be posted on a system worker thread.
+    @objc nonisolated private func dayChanged() {
+        DispatchQueue.main.async { [weak self] in
+            self?.reconcileCalendarDay()
+        }
+    }
+
+    @MainActor private func reconcileCalendarDay() {
         guard let desktop else { return }
         let follow = desktop.store.mode == .follow
         let previousToday = desktop.store.today
         let previousViewing = desktop.store.viewingDay
         let changed = desktop.store.reconcileToday()
         if changed {
-            postOffice.updateDay()
+            postOffice?.updateDay()
             updateStatusItem()
             if SettingsStore.shared.bottomCardMode == .aiEvents {
                 NewsRepository.shared.refresh()
@@ -430,10 +451,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func timeZoneChanged() {
+    @objc nonisolated private func timeZoneChanged() {
+        DispatchQueue.main.async { [weak self] in
+            self?.applyTimeZoneChange()
+        }
+    }
+
+    @MainActor private func applyTimeZoneChange() {
         desktop?.scene.interruptTurn()
         PaperPainter.clearCache()
-        dayChanged()
+        reconcileCalendarDay()
         updateStatusItem()
         desktop?.scene.refreshStatic()
         if SettingsStore.shared.bottomCardMode == .aiEvents {
@@ -442,7 +469,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         WeatherRepository.shared.refresh(force: true)
     }
 
-    @objc private func refreshAfterWake() {
+    @objc nonisolated private func refreshAfterWake() {
+        DispatchQueue.main.async { [weak self] in
+            self?.refreshFeedsAfterWake()
+        }
+    }
+
+    @MainActor private func refreshFeedsAfterWake() {
         if SettingsStore.shared.bottomCardMode == .aiEvents {
             NewsRepository.shared.refresh()
         }

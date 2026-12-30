@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-30
+
+### Fixed
+- Prevent an overnight crash by handling system calendar and wake notifications on the main thread.
+- Only create the post office window when it is opened.
+
 ## [0.6.3] - 2026-12-26
 
 ### Changed
