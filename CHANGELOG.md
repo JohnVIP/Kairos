@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.7] - 2026-12-30
+
+### 简体中文
+
+- 修复 v0.6.6 的临时签名安装包在部分 Mac 上启动时无法加载 Sparkle 的问题。
+- 打包时验证解压后应用的签名，并在构建机器支持的架构上实际运行启动检查。
+
+### English
+
+- Fixed a startup failure in the ad-hoc signed v0.6.6 packages that prevented Sparkle from loading on some Macs.
+- Packaging now verifies the extracted app’s signature and runs a launch check on architectures supported by the build machine.
+
 ## [0.6.6] - 2026-12-30
 
 ### 简体中文

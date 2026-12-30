@@ -20,10 +20,16 @@ iconutil -c icns "$iconset" -o "$vol_icns"
 rm -rf "$iconset"
 
 checksum_files=()
+signing_identity="${KAIROS_CODE_SIGN_IDENTITY:--}"
+signing_settings=("CODE_SIGN_IDENTITY=$signing_identity")
+if [[ "$signing_identity" == "-" ]]; then
+  # Ad-hoc signatures carry no Team ID for hardened library validation.
+  signing_settings+=("ENABLE_HARDENED_RUNTIME=NO" "DEVELOPMENT_TEAM=")
+fi
 
 for arch in arm64 x86_64; do
   derived="$root/build/$arch"
-  xcodebuild -scheme Kairos -configuration Release -derivedDataPath "$derived" ARCHS="$arch" ONLY_ACTIVE_ARCH=NO
+  xcodebuild -scheme Kairos -configuration Release -derivedDataPath "$derived" ARCHS="$arch" ONLY_ACTIVE_ARCH=NO "${signing_settings[@]}"
 
   app="$derived/Build/Products/Release/Kairos.app"
   codesign --verify --deep --strict "$app"
@@ -40,7 +46,16 @@ for arch in arm64 x86_64; do
   ditto -c -k --keepParent "$app" "$zip_out"
 
   mkdir -p "$stage" "$mnt"
-  cp -R "$app" "$stage/Kairos.app"
+  ditto -x -k "$zip_out" "$stage"
+  packaged_app="$stage/Kairos.app"
+  codesign --verify --deep --strict "$packaged_app"
+  if /usr/bin/arch "-$arch" /usr/bin/true 2>/dev/null; then
+    launch_check="$(/usr/bin/arch "-$arch" "$packaged_app/Contents/MacOS/Kairos" --verify-packaged-launch)"
+    [[ "$launch_check" == "Kairos loader check passed" ]]
+    echo "Packaged $arch launch check passed"
+  else
+    echo "Packaged $arch signature verified. This Mac cannot execute that architecture."
+  fi
   ln -s /Applications "$stage/Applications"
   cp "$vol_icns" "$stage/.VolumeIcon.icns"
 
