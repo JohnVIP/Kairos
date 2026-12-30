@@ -269,5 +269,51 @@ extension SettingsTests {
         measurement.stringValue = "0"
         try pressReturn(measurement)
         XCTAssertTrue(fields().contains { $0.stringValue.contains("请输入大于") })
+        controller.show(focusUpdates: true)
+        XCTAssertTrue(fields().contains { $0.stringValue == "软件更新" })
+        XCTAssertTrue(doc.subviews.compactMap { $0 as? NSButton }.contains { !$0.isHidden && $0.title == "检查更新" })
+    }
+}
+
+extension SettingsTests {
+    func testUpdateSelectsOnlyNewerStableReleaseForCurrentArchitecture() throws {
+        let current = try XCTUnwrap(ReleaseVersion("0.6.4"))
+        func release(prerelease: Bool = false, draft: Bool = false, armURLHost: String = "github.com") throws -> GitHubRelease {
+            let checksum = String(repeating: "a", count: 64)
+            let assets = ["arm64", "x86_64"].map { arch in
+                let name = "Kairos-0.6.10-macos-\(arch).dmg"
+                let host = arch == "arm64" ? armURLHost : "github.com"
+                return ["name": name, "state": "uploaded", "size": 20,
+                        "digest": "sha256:\(checksum)",
+                        "browser_download_url": "https://\(host)/JohnVIP/Kairos/releases/download/v0.6.10/\(name)"] as [String: Any]
+            }
+            let json = try JSONSerialization.data(withJSONObject: [
+                "tag_name": "v0.6.10", "draft": draft, "prerelease": prerelease, "assets": assets
+            ])
+            return try JSONDecoder().decode(GitHubRelease.self, from: json)
+        }
+        XCTAssertEqual(try release().update(after: current, architecture: "arm64")?.name, "Kairos-0.6.10-macos-arm64.dmg")
+        XCTAssertEqual(try release().update(after: current, architecture: "x86_64")?.name, "Kairos-0.6.10-macos-x86_64.dmg")
+        XCTAssertNil(try release(prerelease: true).update(after: current, architecture: "arm64"))
+        XCTAssertNil(try release(draft: true).update(after: current, architecture: "arm64"))
+        XCTAssertNil(try release().update(after: XCTUnwrap(ReleaseVersion("0.6.10")), architecture: "arm64"))
+        XCTAssertNil(try release().update(after: XCTUnwrap(ReleaseVersion("1.0.0")), architecture: "arm64"))
+        XCTAssertThrowsError(try release(armURLHost: "example.com").update(after: current, architecture: "arm64"))
+        XCTAssertNil(ReleaseVersion("0.6.5-beta.1"))
+    }
+
+    func testUpdateRejectsCorruptOrTruncatedInstaller() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let asset = UpdateAsset(version: try XCTUnwrap(ReleaseVersion("0.6.5")),
+                                url: URL(fileURLWithPath: "/Kairos-test.dmg"),
+                                sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                                bytes: 3)
+        try Data("abc".utf8).write(to: file)
+        XCTAssertTrue(try UpdateClient.matches(file, asset: asset))
+        try Data("abd".utf8).write(to: file)
+        XCTAssertFalse(try UpdateClient.matches(file, asset: asset))
+        try Data("ab".utf8).write(to: file)
+        XCTAssertFalse(try UpdateClient.matches(file, asset: asset))
     }
 }

@@ -47,6 +47,7 @@
 		C10EB13957A7583EE0A9BCC6 /* ivory.png in Resources */ = {isa = PBXBuildFile; fileRef = E84B11C5FB1FE6BBCF1016C4 /* ivory.png */; };
 		C4CFD47E46D4AE7EA7BE3A70 /* LunarWeatherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D48F84BECE6170806CAC3F8 /* LunarWeatherTests.swift */; };
 		C78447796FA97344D0B6D17B /* ring.png in Resources */ = {isa = PBXBuildFile; fileRef = 3A858CF583A852B3B130E7F5 /* ring.png */; };
+		CE1CA23AE8E5CBF3B218317A /* SoftwareUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 970E5339FA6A076C54E0909A /* SoftwareUpdates.swift */; };
 		CEDF1E0C568CD1354D639775 /* LocationResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C78ADF2EECE6E5FACB1D80 /* LocationResolver.swift */; };
 		D131AD825F09FBEE26F11B4E /* HardeningTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31FF9CEBF90D4324553D6CF1 /* HardeningTests.swift */; };
 		D32223D3E212839AEAB162BF /* PageTurnEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97899050F3B3A30D0FC08264 /* PageTurnEngineTests.swift */; };
@@ -108,6 +109,7 @@
 		83F9199E011B34CC931061A7 /* AssetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetStore.swift; sourceTree = "<group>"; };
 		88906E9302A04F221761B21B /* LaunchAtLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLogin.swift; sourceTree = "<group>"; };
 		9354E99B972532953D9ED426 /* SeasonPrint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonPrint.swift; sourceTree = "<group>"; };
+		970E5339FA6A076C54E0909A /* SoftwareUpdates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoftwareUpdates.swift; sourceTree = "<group>"; };
 		97899050F3B3A30D0FC08264 /* PageTurnEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTurnEngineTests.swift; sourceTree = "<group>"; };
 		9DC1CE43E8C73FA6278DCD8C /* TodoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoTests.swift; sourceTree = "<group>"; };
 		A0C331E2F0005E872AF6203A /* DetailPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailPanel.swift; sourceTree = "<group>"; };
@@ -250,6 +252,7 @@
 				67E9861C446DE1A861782416 /* AppDelegate.swift */,
 				01649EDCE47742210F66CC33 /* main.swift */,
 				DAD174C5732651756EF32070 /* SingleInstance.swift */,
+				970E5339FA6A076C54E0909A /* SoftwareUpdates.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -445,6 +448,7 @@
 				6270955BF16BC54DFBE2EF77 /* SeasonPrintPanel.swift in Sources */,
 				8700D3A3D3D22052276029B5 /* SettingsStore.swift in Sources */,
 				38BD43A6FB7F60E58AE5460F /* SingleInstance.swift in Sources */,
+				CE1CA23AE8E5CBF3B218317A /* SoftwareUpdates.swift in Sources */,
 				FC368D5FB94049BB4E7B7102 /* SourceCatalog.swift in Sources */,
 				82EAE1D9C8B6F890DBF53359 /* TheatreLandscape.swift in Sources */,
 				20CD82731F88DF14743FE0E3 /* TodoPanel.swift in Sources */,

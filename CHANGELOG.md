@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-30
+
+### 简体中文
+
+- 应用启动后检查更新，运行期间每 6 小时复查。菜单栏也可手动检查。
+- 默认自动下载与 Mac 芯片匹配的正式版 DMG，并核对 GitHub 提供的 SHA-256 摘要。可在偏好设置关闭自动下载。
+- 下载完成后可在 Finder 中查看安装包，自行选择安装时间。
+
+### English
+
+- Kairos checks for updates at launch and every six hours while running. You can also check manually from the menu bar.
+- Kairos automatically downloads the stable DMG for your Mac chip and verifies it against GitHub’s SHA-256 digest. You can turn off automatic downloads in Settings.
+- Once the download completes, reveal the installer in Finder and install it at your convenience.
+
 ## [0.6.4] - 2026-12-30
 
 ### Fixed

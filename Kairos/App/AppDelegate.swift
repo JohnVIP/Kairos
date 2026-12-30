@@ -48,6 +48,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         observeCalendar()
         observeNews()
         observeWeather()
+        SoftwareUpdates.shared.start()
+        NotificationCenter.default.addObserver(self, selector: #selector(updateMenus), name: .kairosUpdateDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged), name: .kairosSettingsDidChange, object: nil)
         NSApp.activate(ignoringOtherApps: false)
         if SettingsStore.shared.weatherMode == nil {
@@ -175,6 +177,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(statusBarItem)
         menu.addItem(.separator())
         menu.addItem(withTitle: "偏好设置…", action: #selector(openPreferences), keyEquivalent: ",")
+        let updateTitle: String
+        if case .ready = SoftwareUpdates.shared.state {
+            updateTitle = "新版已下载…"
+        } else {
+            updateTitle = "检查更新…"
+        }
+        menu.addItem(withTitle: updateTitle, action: #selector(openUpdatePreferences), keyEquivalent: "")
         menu.addItem(withTitle: "使用说明…", action: #selector(showHelp), keyEquivalent: "")
         if desktop?.window?.isVisible == true {
             menu.addItem(withTitle: "隐藏台历", action: #selector(hideCalendar), keyEquivalent: "")
@@ -265,7 +274,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         button.setAccessibilityLabel(content.accessibilityLabel)
     }
 
-    private func updateMenus() {
+    @objc private func updateMenus() {
         statusItem?.menu = makeContextMenu()
         NSApp.mainMenu?.items.first?.submenu = makeContextMenu()
     }
@@ -569,12 +578,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func openCityPreferences() { showPreferences(focusCity: true) }
 
-    private func showPreferences(focusCity: Bool) {
+    @objc private func openUpdatePreferences() {
+        showPreferences(focusCity: false, focusUpdates: true)
+        switch SoftwareUpdates.shared.state {
+        case .idle, .current, .failed(nil, _):
+            SoftwareUpdates.shared.check()
+        default:
+            break
+        }
+    }
+
+    private func showPreferences(focusCity: Bool, focusUpdates: Bool = false) {
         guard let desktop else { return }
         if preferences == nil {
             preferences = PreferencesWindowController(desktop: desktop)
         }
-        preferences?.show(focusCity: focusCity)
+        preferences?.show(focusCity: focusCity, focusUpdates: focusUpdates)
     }
 
     @objc private func showHelp() {

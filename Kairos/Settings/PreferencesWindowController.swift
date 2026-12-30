@@ -1,5 +1,6 @@
 import AppKit
 
+@MainActor
 final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate, NSWindowDelegate {
     private var searchTask: Task<Void, Never>?
     private let searchButton = NSButton(title: "搜索城市", target: nil, action: nil)
@@ -23,10 +24,14 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
     private let motionLabel = NSTextField(wrappingLabelWithString: "")
     private let calibrationFeedback = NSTextField(wrappingLabelWithString: "")
     private let loginFeedback = NSTextField(wrappingLabelWithString: "")
+    private let autoUpdateToggle = NSSwitch()
+    private let updateStatus = NSTextField(wrappingLabelWithString: "")
+    private lazy var updateButton = NSButton(title: "检查更新", target: self, action: #selector(updateAction))
+    private lazy var releaseButton = NSButton(title: "发行记录", target: self, action: #selector(openReleases))
     private let sourceLabel = NSTextField(wrappingLabelWithString: "")
 
     private var wrappingLabels: [NSTextField] {
-        [statusBarHintLabel, scaleLabel, estimateLabel, motionLabel, calibrationFeedback, loginFeedback, sourceLabel, cityStatusLabel, cityFeedback]
+        [statusBarHintLabel, scaleLabel, estimateLabel, motionLabel, calibrationFeedback, loginFeedback, updateStatus, sourceLabel, cityStatusLabel, cityFeedback]
     }
 
     init(desktop: DesktopWindowController) {
@@ -45,6 +50,7 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         window.delegate = self
         window.contentView = buildContent()
         reload()
+        NotificationCenter.default.addObserver(self, selector: #selector(updateStatusChanged), name: .kairosUpdateDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(weatherUpdated), name: .kairosWeatherDidChange, object: nil)
     }
 
@@ -55,7 +61,7 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
         fitContent()
     }
 
-    func show(focusCity: Bool = false) {
+    func show(focusCity: Bool = false, focusUpdates: Bool = false) {
         loginFeedback.stringValue = ""
         loginFeedback.isHidden = true
         if let window, let screen = window.screen ?? NSScreen.main {
@@ -66,15 +72,34 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
             window.setFrame(frame, display: true)
         }
         if window?.isVisible != true { window?.center() }
-        select(focusCity ? .weather : page)
+        select(focusUpdates ? .menu : (focusCity ? .weather : page))
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         if focusCity {
             cityField.scrollToVisible(cityField.bounds.insetBy(dx: 0, dy: -100))
             window?.makeFirstResponder(cityField)
             cityField.selectText(nil)
+        } else if focusUpdates {
+            updateButton.scrollToVisible(updateButton.bounds.insetBy(dx: 0, dy: -18))
+            window?.makeFirstResponder(updateButton)
         } else {
             window?.makeFirstResponder(nil)
+        }
+    }
+
+    @objc private func updateStatusChanged() {
+        if page == .menu { fitContent() }
+    }
+
+    @objc private func updateAction() { SoftwareUpdates.shared.performPrimaryAction() }
+
+    @objc private func toggleAutoUpdates() {
+        SoftwareUpdates.shared.automaticallyDownloads = autoUpdateToggle.state == .on
+    }
+
+    @objc private func openReleases() {
+        if let url = URL(string: "https://github.com/JohnVIP/Kairos/releases/latest") {
+            NSWorkspace.shared.open(url)
         }
     }
 
@@ -150,6 +175,8 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
             button.setAccessibilityLabel("纸色，\(mode.title)")
             samples.append(button)
         }
+        autoUpdateToggle.target = self
+        autoUpdateToggle.action = #selector(toggleAutoUpdates)
         theatreToggle.target = self
         theatreToggle.action = #selector(toggleTheatre)
         theatreToggle.setAccessibilityLabel("翻页小剧场")
@@ -344,6 +371,29 @@ final class PreferencesWindowController: NSWindowController, NSTextFieldDelegate
             begin("启动")
             row("登录时打开知时", loginToggle)
             note(loginFeedback)
+            finish()
+            begin("软件更新")
+            let updates = SoftwareUpdates.shared
+            autoUpdateToggle.state = updates.automaticallyDownloads ? .on : .off
+            row("自动下载新版安装包", autoUpdateToggle)
+            updateStatus.stringValue = updates.statusText
+            note(updateStatus)
+            updateButton.isEnabled = true
+            switch updates.state {
+            case .checking, .downloading:
+                updateButton.isEnabled = false
+                updateButton.title = "处理中…"
+            case .ready:
+                updateButton.title = "在 Finder 中显示"
+            case .available, .failed(.some, _):
+                updateButton.title = "下载安装包"
+            default:
+                updateButton.title = "检查更新"
+            }
+            line()
+            place(updateButton, 42, y+9, 148, 30)
+            place(releaseButton, 196, y+9, 88, 30)
+            y += 48
             finish()
         case .calibration:
             begin("当前显示器")
