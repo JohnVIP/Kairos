@@ -21,17 +21,52 @@ rm -rf "$iconset"
 
 checksum_files=()
 signing_identity="${KAIROS_CODE_SIGN_IDENTITY:--}"
+notary_profile="${KAIROS_NOTARY_PROFILE:-}"
 signing_settings=("CODE_SIGN_IDENTITY=$signing_identity")
 if [[ "$signing_identity" == "-" ]]; then
   # Ad-hoc signatures carry no Team ID for hardened library validation.
   signing_settings+=("ENABLE_HARDENED_RUNTIME=NO" "DEVELOPMENT_TEAM=")
+else
+  team_id="${KAIROS_DEVELOPMENT_TEAM:-}"
+  if [[ -z "$team_id" && "$signing_identity" =~ '\(([A-Z0-9]{10})\)' ]]; then
+    team_id="${match[1]}"
+  fi
+  signing_settings+=("ENABLE_HARDENED_RUNTIME=YES" "OTHER_CODE_SIGN_FLAGS=--timestamp")
+  if [[ -n "$team_id" ]]; then
+    signing_settings+=("DEVELOPMENT_TEAM=$team_id")
+  fi
 fi
+
+sign_release_app() {
+  local app="$1"
+  local sparkle="$app/Contents/Frameworks/Sparkle.framework/Versions/B"
+  if [[ -d "$sparkle" ]]; then
+    for nested in \
+      "$sparkle/XPCServices/Installer.xpc" \
+      "$sparkle/XPCServices/Downloader.xpc" \
+      "$sparkle/Updater.app" \
+      "$sparkle/Autoupdate"; do
+      if [[ -e "$nested" ]]; then
+        codesign --force --options runtime --timestamp --preserve-metadata=entitlements \
+          --sign "$signing_identity" "$nested"
+      fi
+    done
+    codesign --force --options runtime --timestamp \
+      --sign "$signing_identity" "$app/Contents/Frameworks/Sparkle.framework"
+  fi
+  codesign --force --options runtime --timestamp \
+    --entitlements "$root/Kairos/Kairos.entitlements" \
+    --sign "$signing_identity" "$app"
+}
 
 for arch in arm64 x86_64; do
   derived="$root/build/$arch"
   xcodebuild -scheme Kairos -configuration Release -derivedDataPath "$derived" ARCHS="$arch" ONLY_ACTIVE_ARCH=NO "${signing_settings[@]}"
 
   app="$derived/Build/Products/Release/Kairos.app"
+  if [[ "$signing_identity" != "-" ]]; then
+    sign_release_app "$app"
+  fi
   codesign --verify --deep --strict "$app"
   version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
   zip_name="Kairos-${version}-macos-${arch}.zip"
@@ -44,6 +79,16 @@ for arch in arm64 x86_64; do
 
   rm -rf "$stage" "$mnt" "$zip_out" "$dmg_rw" "$dmg_out"
   ditto -c -k --keepParent "$app" "$zip_out"
+
+  if [[ -n "$notary_profile" && "$signing_identity" != "-" ]]; then
+    echo "Submitting $zip_name for Apple notarization..."
+    xcrun notarytool submit "$zip_out" --keychain-profile "$notary_profile" --wait
+    xcrun stapler staple "$app"
+    xcrun stapler validate "$app"
+    rm -f "$zip_out"
+    ditto -c -k --keepParent "$app" "$zip_out"
+    spctl -a -vvv -t exec "$app"
+  fi
 
   mkdir -p "$stage" "$mnt"
   ditto -x -k "$zip_out" "$stage"
@@ -66,6 +111,17 @@ for arch in arm64 x86_64; do
   hdiutil detach "$mnt"
   hdiutil convert "$dmg_rw" -format UDZO -imagekey zlib-level=9 -o "$dmg_out"
   rm -rf "$stage" "$mnt" "$dmg_rw"
+
+  if [[ "$signing_identity" != "-" ]]; then
+    codesign --force --timestamp --sign "$signing_identity" "$dmg_out"
+  fi
+  if [[ -n "$notary_profile" && "$signing_identity" != "-" ]]; then
+    echo "Submitting $dmg_name for Apple notarization..."
+    xcrun notarytool submit "$dmg_out" --keychain-profile "$notary_profile" --wait
+    xcrun stapler staple "$dmg_out"
+    xcrun stapler validate "$dmg_out"
+    spctl -a -vvv -t open --context context:primary-signature "$dmg_out"
+  fi
 
   checksum_files+=("$dmg_name" "$zip_name")
 done

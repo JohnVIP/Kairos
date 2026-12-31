@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.8] - 2026-12-31
+
+### 简体中文
+
+- 新增 9 套中国传统与法定节日翻页庆祝动画：翻页或跳转至元旦、春节、除夕、元宵、清明、端午、七夕、中秋、重阳、冬至、腊八、国庆、圣诞时，纸面内自动绽放克制优雅的专属动画；完全穿透点击与手势、静止零占用，并尊重「减少动态效果」与「节日纸面」设置。
+- 新增中国法定节假日放假与调休安排（依据国务院办公厅 2025–2027 年官方通知），在纸面眉标、整月日历、黄历天气详情页及 VoiceOver 中清晰展示「休」与「班」标识。
+- 正式支持 Apple Developer ID 签名与 Apple 公证（Notarization），安装包下载后即可直接打开。
+
+### English
+
+- Added 9 bespoke, paper-clipped Chinese festival page-turn celebrations (for New Year, Spring Festival, New Year’s Eve, Lantern Festival, Qingming, Dragon Boat, Qixi, Mid-Autumn, Double Ninth, Winter Solstice, Laba, National Day, and Christmas). Animations are 100% click-through, self-terminating with 0% idle CPU, and respect Reduce Motion and the Festival Paper setting.
+- Added official China statutory holiday (`休`) and adjusted makeup-workday (`班`) schedules for 2025–2027 (based on State Council General Office notices), shown across the A6 paper face, month picker, almanac/weather detail sheet, and VoiceOver.
+- Enabled Apple Developer ID code signing and Apple Notarization so downloaded packages open directly without Gatekeeper warnings.
+
 ## [0.6.7] - 2026-12-30
 
 ### 简体中文

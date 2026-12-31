@@ -24,7 +24,7 @@ import {
       'nav.faq': '常见问题',
       'nav.download': '下载',
       'nav.get': '免费获取',
-      'hero.badge': 'v0.6.3 · macOS 14+ · 原生 Metal · MIT 开源',
+      'hero.badge': 'v0.6.8 · Apple 已公证 · 原生 Metal · MIT 开源',
       'hero.title1': '把一本会翻页的纸质台历，',
       'hero.title2': '安静放回 Mac 桌面。',
       'hero.desc': '知时（Kairos）以真实 105×148 mm A6 台历比例、离线烘焙纸纹与 Metal 3D 物理翻页打造。没有冗余侧边栏与打扰弹窗，将公历、农历节气、氛围天气、每日待办、纸面小剧场与岁时印谱，轻轻收进一页纸里。',
@@ -97,8 +97,8 @@ import {
       'faq.kicker': '常见问题 · Q&A',
       'faq.title': '下载前你可能关心的几个问题。',
       'faq.sub': '关于签名安装、隐私存储、天气定位与日常使用的清晰解答。',
-      'faq.q1': '首次打开提示“无法验证开发者”怎么办？',
-      'faq.a1': '开源版当前使用本地 ad-hoc 签名（暂未接入 Apple Developer ID 公证）。将 Kairos.app 拖入「应用程序」后，在访达右键点击应用选择「打开」即可放行；或在终端执行一次下方下载区的 xattr 命令。',
+      'faq.q1': '安装包是否经过 Apple 官方签名与公证？',
+      'faq.a1': '是的。正式发行版已完成 Apple Developer ID 签名、Apple 公证（Notarization）并装订公证票据，将 Kairos.app 拖入「应用程序」后即可直接双击打开，无需额外终端命令，同时支持应用内安全签名自动更新。',
       'faq.q2': '我的待办、信件和印谱进度会上传服务器吗？',
       'faq.a2': '完全不会。知时没有账号系统、没有云同步、也没有任何埋点统计（详见 PrivacyInfo.xcprivacy）。所有待办、信件和岁时印谱进度都以本地文件形式保存在 macOS 应用沙盒内。',
       'faq.q3': '开着代理 / VPN 时，天气定位不准怎么办？',
@@ -119,11 +119,11 @@ import {
       'arch.v4': '全流程 Tab 导航、VoiceOver 播报、尊重减少动态效果',
       'arch.v5': '全部源码与离线材质烘焙脚本公开可审阅',
       'dl.title': '立即把知时放上你的 Mac 桌面',
-      'dl.sub': '完全免费开源 · 支持 macOS 14.0 Sonoma 及以上 · 按芯片架构独立打包',
+      'dl.sub': '免费开源 · Apple 官方公证直装 · 支持 macOS 14.0 Sonoma 及以上',
       'dl.rec': '推荐 · M1–M4',
       'dl.go': '前往 GitHub Releases 下载 →',
-      'dl.tipTitle': '首次打开遇到“无法验证开发者”？点击查看一步放行命令',
-      'dl.tipDesc': '开源发行包当前采用本地 ad-hoc 签名（暂未接入 Apple Developer ID 公证）。将 Kairos.app 拖入「应用程序」后，可在访达右键选择「打开」，或在终端运行：',
+      'dl.tipTitle': '已通过 Apple 官方公证，下载后直接拖入「应用程序」即可打开',
+      'dl.tipDesc': '每个 DMG 与 ZIP 均经 Apple Developer ID 签名、Apple 公证并附带 SHA256 校验值；首次安装后还可在应用内直接接收并验证 Sparkle 自动更新。',
       'dl.copy': '复制',
       'dl.copied': '已复制 ✓',
       'foot.releases': '版本发布',
@@ -139,7 +139,7 @@ import {
       'nav.faq': 'Q&A',
       'nav.download': 'Download',
       'nav.get': 'Get Free',
-      'hero.badge': 'v0.6.3 · macOS 14+ · Native Metal · MIT Open Source',
+      'hero.badge': 'v0.6.8 · Apple Notarized · Native Metal · MIT Open Source',
       'hero.title1': 'A tactile A6 paper desk calendar,',
       'hero.title2': 'quietly resting on your Mac.',
       'hero.desc': 'Built to true 105×148 mm A6 proportions with offline-baked paper textures and Metal 3D page-turn physics. No sidebars, no noise—just Gregorian & Chinese lunar dates, atmospheric weather, daily to-dos, weekly paper theatre, and seasonal woodblock prints.',
@@ -212,8 +212,8 @@ import {
       'faq.kicker': 'Frequently Asked Questions',
       'faq.title': 'Quick answers before you download.',
       'faq.sub': 'Clear details on macOS Gatekeeper, privacy, weather location, and daily use.',
-      'faq.q1': 'macOS says “Unverified Developer” on first launch—what should I do?',
-      'faq.a1': 'Open-source releases are currently ad-hoc signed without Apple Developer ID notarization. After dragging Kairos.app into Applications, right-click → Open in Finder, or run the one-line xattr command in the Download section below.',
+      'faq.q1': 'Is Kairos signed and notarized by Apple?',
+      'faq.a1': 'Yes. Official releases are signed with an Apple Developer ID certificate, notarized by Apple, and stapled. Drag Kairos.app into Applications and open it directly—no Terminal workarounds required, with signed Sparkle auto-updates built in.',
       'faq.q2': 'Do my to-dos, letters, or seasonal prints ever leave my Mac?',
       'faq.a2': 'Never. Kairos has no accounts, no cloud sync, and zero analytics or tracking (declared in PrivacyInfo.xcprivacy). All to-dos, time-capsule letters, and seasonal print progress stay strictly inside your local macOS App Sandbox.',
       'faq.q3': 'What if I use a VPN—will weather location stay accurate?',
@@ -234,11 +234,11 @@ import {
       'arch.v4': 'Full Tab focus traversal, VoiceOver announcements, Reduce Motion support',
       'arch.v5': 'Full source code and offline texture baking scripts open under MIT',
       'dl.title': 'Place Kairos on your Mac desktop today',
-      'dl.sub': 'Free & open source · macOS 14.0 Sonoma or later · Separate native builds per architecture',
+      'dl.sub': 'Free & open source · Apple Notarized · macOS 14.0 Sonoma or later',
       'dl.rec': 'Recommended · M1–M4',
       'dl.go': 'Download on GitHub Releases →',
-      'dl.tipTitle': 'Seeing “Unverified Developer” on first launch? One-step guide',
-      'dl.tipDesc': 'Open-source builds are currently ad-hoc signed. After dragging Kairos.app into Applications, right-click → Open in Finder, or run once in Terminal:',
+      'dl.tipTitle': 'Signed & Notarized by Apple — drag to Applications and open directly',
+      'dl.tipDesc': 'Every DMG and ZIP is signed with an Apple Developer ID, notarized by Apple, and published with SHA256 checksums, plus built-in signed Sparkle auto-updates.',
       'dl.copy': 'Copy',
       'dl.copied': 'Copied ✓',
       'foot.releases': 'Releases',
@@ -1623,14 +1623,17 @@ import {
   });
 
   const btnCopyCmd = document.getElementById('btnCopyCmd');
-  btnCopyCmd.addEventListener('click', async () => {
-    const cmd = document.getElementById('quarantineCmd').textContent;
-    try {
-      await navigator.clipboard.writeText(cmd);
-      btnCopyCmd.textContent = t('dl.copied');
-      setTimeout(() => { btnCopyCmd.textContent = t('dl.copy'); }, 2000);
-    } catch (_) {}
-  });
+  if (btnCopyCmd) {
+    btnCopyCmd.addEventListener('click', async () => {
+      const cmdEl = document.getElementById('quarantineCmd');
+      if (!cmdEl) return;
+      try {
+        await navigator.clipboard.writeText(cmdEl.textContent);
+        btnCopyCmd.textContent = t('dl.copied');
+        setTimeout(() => { btnCopyCmd.textContent = t('dl.copy'); }, 2000);
+      } catch (_) {}
+    });
+  }
 
   document.documentElement.classList.add('js-reveal');
   const observer = new IntersectionObserver((entries) => {

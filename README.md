@@ -65,10 +65,7 @@ Built entirely with native **Swift**, **AppKit**, and **Metal** (zero third-part
 Download the prebuilt macOS installer matching your Mac's architecture (`arm64` for Apple silicon, `x86_64` for Intel) from [**GitHub Releases**](https://github.com/JohnVIP/Kairos/releases/latest):
 
 1. Open `Kairos-<version>-macos-arm64.dmg` (Apple silicon) or `Kairos-<version>-macos-x86_64.dmg` (Intel) and drag **Kairos.app** into **Applications**.
-2. Because open-source builds are currently ad-hoc signed (not notarized with a paid Apple Developer ID), macOS Gatekeeper may warn on first launch. Either **Right-click → Open** in Finder, or run:
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/Kairos.app
-   ```
+2. Official releases (`v0.6.8` and later) are **signed with an Apple Developer ID certificate and notarized by Apple**—just double-click to open directly, with built-in Sparkle auto-updates verified by EdDSA signatures.
 
 ## Quick Start (Build from Source)
 
@@ -159,7 +156,7 @@ Kairos is designed to be local-first and transparent:
 - **Public Endpoints Used**:
   - Weather & city geocoding: `api.open-meteo.com`, `geocoding-api.open-meteo.com` (automatic coordinates rounded to two decimal places, with GeoIP fallback when CoreLocation is unavailable).
   - Daily AI Releases: `api.github.com` official releases for `pytorch/pytorch`, `huggingface/transformers`, and `vllm-project/vllm`.
-- **Distribution Note**: Release builds in this repository use ad-hoc signing (`-`) by default. Developer ID signing and Apple notarization are not included in CI. See [`docs/RELEASE_PREFLIGHT.md`](docs/RELEASE_PREFLIGHT.md) for details.
+- **Signing & Notarization**: Official GitHub Releases (`v0.6.8+`) are signed with an Apple Developer ID certificate, notarized by Apple, and stapled for direct macOS Gatekeeper approval. Local source builds default to ad-hoc signing (`-`) unless `KAIROS_CODE_SIGN_IDENTITY` and `KAIROS_NOTARY_PROFILE` are provided to `scripts/package.sh`. See [`docs/RELEASE_PREFLIGHT.md`](docs/RELEASE_PREFLIGHT.md) for details.
 
 ## Contributing
 

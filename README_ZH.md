@@ -64,10 +64,7 @@
 前往 [**GitHub Releases**](https://github.com/JohnVIP/Kairos/releases/latest) 按你的 Mac 芯片架构下载对应安装包（Apple Silicon 选 `arm64`，Intel 选 `x86_64`，均提供 `.dmg` 与 `.zip`）：
 
 1. 打开 `Kairos-<version>-macos-arm64.dmg`（Apple Silicon）或 `Kairos-<version>-macos-x86_64.dmg`（Intel），将 **Kairos.app** 拖入 **Applications（应用程序）** 文件夹。
-2. 由于当前开源发行包采用本地 ad-hoc 签名（暂未接入 Apple Developer ID 公证），首次打开若遇到 macOS 提示“无法验证开发者”，可在访达中**右键应用 → 打开**，或在终端执行一次：
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/Kairos.app
-   ```
+2. 正式发行版（`v0.6.8` 及以上）已完成 **Apple Developer ID 签名与 Apple 官方公证（Notarization）**，下载后可直接双击打开，无需绕过安全提示；后续更新支持应用内 Sparkle 自动检测与签名校验升级。
 
 ## 快速开始（从源码构建）
 
@@ -156,7 +153,7 @@ swiftc -O scripts/RenderAppIcon.swift -o /tmp/kairos-icon && /tmp/kairos-icon
 - **公开接口**：
   - 天气与地理编码：`api.open-meteo.com`、`geocoding-api.open-meteo.com`（自动定位时将坐标保留到小数点后两位再发送，未授权时尝试通过 GeoIP 估算城市）。
   - 每日 AI 事件：`api.github.com` 上的 `pytorch/pytorch`、`huggingface/transformers`、`vllm-project/vllm` 官方 Releases。
-- **签名说明**：仓库默认使用本地 ad-hoc 签名（`-`），不包含 Developer ID 证书与公证凭据，详见 [`docs/RELEASE_PREFLIGHT.md`](docs/RELEASE_PREFLIGHT.md)。
+- **签名与公证**：GitHub Releases 正式发行包（`v0.6.8+`）已完成 Apple Developer ID 签名、Apple 官方公证与票据装订（Staple），可直接通过 macOS Gatekeeper 验证。本地源码编译默认使用 ad-hoc 签名（`-`），也可在 `scripts/package.sh` 中传入 `KAIROS_CODE_SIGN_IDENTITY` 与 `KAIROS_NOTARY_PROFILE` 进行签名公证，详见 [`docs/RELEASE_PREFLIGHT.md`](docs/RELEASE_PREFLIGHT.md)。
 
 ## 参与贡献
 
