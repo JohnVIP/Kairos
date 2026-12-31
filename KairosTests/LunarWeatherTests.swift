@@ -458,4 +458,122 @@ final class LunarWeatherTests: XCTestCase {
         }
         SettingsStore.shared.appearance = .system
     }
+
+    func testChinaStatutoryHolidaysAndAdjustedWorkdays() {
+        // 2025 (国办发明电〔2024〕12号)
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2025, month: 1, day: 1)),
+                       ChinaHolidayEntry(kind: .holiday(name: "元旦")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2025, month: 1, day: 26)),
+                       ChinaHolidayEntry(kind: .workday(name: "春节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2025, month: 1, day: 28)),
+                       ChinaHolidayEntry(kind: .holiday(name: "春节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2025, month: 2, day: 8)),
+                       ChinaHolidayEntry(kind: .workday(name: "春节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2025, month: 4, day: 27)),
+                       ChinaHolidayEntry(kind: .workday(name: "劳动节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2025, month: 10, day: 8)),
+                       ChinaHolidayEntry(kind: .holiday(name: "国庆节")))
+
+        // 2026 (国办发明电〔2025〕7号)
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 1, day: 1)),
+                       ChinaHolidayEntry(kind: .holiday(name: "元旦")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 1, day: 4)),
+                       ChinaHolidayEntry(kind: .workday(name: "元旦")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 2, day: 14)),
+                       ChinaHolidayEntry(kind: .workday(name: "春节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 2, day: 15)),
+                       ChinaHolidayEntry(kind: .holiday(name: "春节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 2, day: 23)),
+                       ChinaHolidayEntry(kind: .holiday(name: "春节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 2, day: 28)),
+                       ChinaHolidayEntry(kind: .workday(name: "春节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 5, day: 9)),
+                       ChinaHolidayEntry(kind: .workday(name: "劳动节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 6, day: 19)),
+                       ChinaHolidayEntry(kind: .holiday(name: "端午节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 9, day: 20)),
+                       ChinaHolidayEntry(kind: .workday(name: "国庆节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 9, day: 25)),
+                       ChinaHolidayEntry(kind: .holiday(name: "中秋节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 10, day: 10)),
+                       ChinaHolidayEntry(kind: .workday(name: "国庆节")))
+        XCTAssertNil(ChinaHolidayCalendar.entry(for: CivilDate(year: 2026, month: 12, day: 31)))
+
+        // 2027 (国办发明电〔2026〕10号)
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2027, month: 1, day: 1)),
+                       ChinaHolidayEntry(kind: .holiday(name: "元旦")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2027, month: 1, day: 3)),
+                       ChinaHolidayEntry(kind: .holiday(name: "元旦")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2027, month: 1, day: 31)),
+                       ChinaHolidayEntry(kind: .workday(name: "春节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2027, month: 2, day: 5)),
+                       ChinaHolidayEntry(kind: .holiday(name: "春节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2027, month: 2, day: 14)),
+                       ChinaHolidayEntry(kind: .workday(name: "春节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2027, month: 5, day: 8)),
+                       ChinaHolidayEntry(kind: .workday(name: "劳动节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2027, month: 6, day: 9)),
+                       ChinaHolidayEntry(kind: .holiday(name: "端午节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2027, month: 9, day: 15)),
+                       ChinaHolidayEntry(kind: .holiday(name: "中秋节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2027, month: 9, day: 26)),
+                       ChinaHolidayEntry(kind: .workday(name: "国庆节")))
+        XCTAssertEqual(ChinaHolidayCalendar.entry(for: CivilDate(year: 2027, month: 10, day: 9)),
+                       ChinaHolidayEntry(kind: .workday(name: "国庆节")))
+
+        // Badge & label formatting
+        let rest = ChinaHolidayEntry(kind: .holiday(name: "元旦"))
+        XCTAssertEqual(rest.shortTag, "休")
+        XCTAssertEqual(rest.detailLabel, "元旦放假")
+        let work = ChinaHolidayEntry(kind: .workday(name: "春节"))
+        XCTAssertEqual(work.shortTag, "班")
+        XCTAssertEqual(work.detailLabel, "春节调休上班")
+    }
+
+    func testFestivalAnimationResolution() {
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2027, month: 1, day: 1)), .fireworks)
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 10, day: 1)), .fireworks)
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 2, day: 16)), .springFestival)
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 2, day: 17)), .springFestival)
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 3, day: 3)), .lanterns)
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 4, day: 5)), .qingmingRain)
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 6, day: 19)), .dragonBoat)
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 8, day: 19)), .qixiStars)
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 9, day: 25)), .midAutumn)
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 10, day: 18)), .doubleNinth)
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 12, day: 22)), .snowfall)
+        XCTAssertEqual(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 12, day: 25)), .snowfall)
+        XCTAssertNil(FestivalAnimationKind.resolve(for: CivilDate(year: 2026, month: 12, day: 31)))
+    }
+
+    @MainActor func testFestivalCelebrationNonBlockingAndRespectsSettings() {
+        let overlay = FestivalCelebrationView(frame: NSRect(origin: .zero, size: CalendarLayout.baseScene))
+        XCTAssertNil(overlay.hitTest(NSPoint(x: 120, y: 120)))
+
+        let prevFestival = SettingsStore.shared.festivalEnabled
+        defer { SettingsStore.shared.festivalEnabled = prevFestival }
+
+        let startDay = CivilDate(year: 2026, month: 12, day: 31)
+        let newYear = CivilDate(year: 2027, month: 1, day: 1)
+        let scene = CalendarSceneView(store: CalendarStore(clock: FixedClock(now: startDay.noonDate(), calendar: .kairos)))
+        scene.frame = NSRect(origin: .zero, size: CalendarLayout.baseScene)
+
+        SettingsStore.shared.festivalEnabled = true
+        scene.jump(to: newYear)
+        if !scene.reduceMotion {
+            XCTAssertTrue(scene.isFestivalAnimationPlaying)
+            XCTAssertEqual(scene.activeFestivalAnimation, .fireworks)
+        }
+
+        // Opening an overlay must stop any active festival animation immediately.
+        scene.openMonthPicker()
+        XCTAssertFalse(scene.isFestivalAnimationPlaying)
+        scene.dismissMonthPicker()
+
+        // Disabling festival mode must suppress celebration animations.
+        SettingsStore.shared.festivalEnabled = false
+        scene.jump(to: startDay)
+        scene.jump(to: newYear)
+        XCTAssertFalse(scene.isFestivalAnimationPlaying)
+    }
 }

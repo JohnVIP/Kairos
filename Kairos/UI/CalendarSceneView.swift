@@ -32,6 +32,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
     private var settleTimeout: DispatchWorkItem?
     private var sceneImage: NSImage?
     private let flipView = PaperFlipView()
+    private let festivalCelebration = FestivalCelebrationView()
     private let detail = DetailPanel()
     private let monthPicker = MonthPickerPanel()
     private let todoPanel = TodoPanel()
@@ -76,6 +77,8 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
 
     var flipFrameMetrics: FlipFrameMetrics { flipView.frameMetrics }
     var isFlipViewHidden: Bool { flipView.isHidden }
+    var isFestivalAnimationPlaying: Bool { festivalCelebration.isPlaying }
+    var activeFestivalAnimation: FestivalAnimationKind? { festivalCelebration.activeKind }
     var isDetailOpen: Bool { !detail.isHidden }
     var isMonthPickerOpen: Bool { !monthPicker.isHidden }
     var isTodoPanelOpen: Bool { !todoPanel.isHidden }
@@ -116,6 +119,10 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         flipView.frame = bounds
         flipView.autoresizingMask = [.width, .height]
         addSubview(flipView)
+
+        festivalCelebration.frame = bounds
+        festivalCelebration.autoresizingMask = [.width, .height]
+        addSubview(festivalCelebration)
 
         detail.frame = bounds
         detail.autoresizingMask = [.width, .height]
@@ -232,7 +239,10 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window == nil { stopReplay() }
+        if window == nil {
+            stopReplay()
+            festivalCelebration.stop()
+        }
         window?.makeFirstResponder(self)
         scaleFactor = window?.backingScaleFactor ?? 2
         fitToWindow()
@@ -255,6 +265,9 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
 
     @objc private func settingsChanged() {
         stopReplay()
+        if reduceMotion || !currentLook.festivalEnabled {
+            festivalCelebration.stop()
+        }
         if reduceMotion, engine.phase == .settlingCommit || engine.phase == .settlingCancel { completeSettle() }
         if isPrintsOpen {
             prints.updateIfVisible(day: store.viewingDay, today: store.today, look: currentLook)
@@ -287,6 +300,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
     override func layout() {
         super.layout()
         flipView.frame = bounds
+        festivalCelebration.frame = bounds
         detail.frame = bounds
         monthPicker.frame = bounds
         todoPanel.frame = bounds
@@ -552,6 +566,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
 
     func openMonthPicker(returnFocus: FocusTarget? = nil) {
         stopReplay()
+        festivalCelebration.stop()
         prints.dismiss()
         hoverTarget = nil
         detail.dismiss()
@@ -573,6 +588,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
 
     func openPrints() {
         stopReplay()
+        festivalCelebration.stop()
         if !engine.isIdle || dragging || movingCalendar {
             interruptTurn()
             refreshStatic()
@@ -588,6 +604,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
 
     func openWeatherDetail(returnFocus: FocusTarget? = nil) {
         stopReplay()
+        festivalCelebration.stop()
         prints.dismiss()
         hoverTarget = nil
         monthPicker.dismiss()
@@ -606,6 +623,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
 
     func openTodoPanel(returnFocus: FocusTarget? = nil) {
         stopReplay()
+        festivalCelebration.stop()
         prints.dismiss()
         hoverTarget = nil
         monthPicker.dismiss()
@@ -627,6 +645,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
 
     func openAIDetail(returnFocus: FocusTarget? = nil) {
         stopReplay()
+        festivalCelebration.stop()
         prints.dismiss()
         hoverTarget = nil
         monthPicker.dismiss()
@@ -662,6 +681,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         ensureActionElements()
         let weekday = ["日", "一", "二", "三", "四", "五", "六"][store.viewingDay.weekday() - 1]
         let lunar = LunarCalendar.lunarDate(for: store.viewingDay)
+        let holidaySummary = ChinaHolidayCalendar.entry(for: store.viewingDay).map { "，\($0.detailLabel)" } ?? ""
         var weatherSummary = ""
         if case .available(let weather, let location, let isLive, let cached) = WeatherRepository.shared.state(for: store.viewingDay, today: store.today) {
             let unit = currentLook.temperatureUnit
@@ -696,7 +716,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
         accessibleWeather?.setAccessibilityLabel("农历与天气：\(lunar.fullDescription)\(weatherSummary)")
         accessibleAICard?.setAccessibilityLabel(bottomSummary)
         updateAccessibleFrames()
-        setAccessibilityLabel("\(store.viewingDay.year)年\(store.viewingDay.month)月\(store.viewingDay.day)日 星期\(weekday)，\(lunar.fullDescription)\(weatherSummary)。\(bottomSummary)")
+        setAccessibilityLabel("\(store.viewingDay.year)年\(store.viewingDay.month)月\(store.viewingDay.day)日 星期\(weekday)\(holidaySummary)，\(lunar.fullDescription)\(weatherSummary)。\(bottomSummary)")
         setAccessibilityHelp("按 Tab 在月历、农历天气和底部卡片间切换，按回车打开，按 Esc 退出。在纸页可用方向键翻页。")
         var actions = [
             NSAccessibilityCustomAction(name: "打开岁时印谱", handler: { [weak self] in
@@ -754,6 +774,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
 
     func interruptTurn() {
         stopReplay()
+        festivalCelebration.stop()
         focusTarget = nil
         hoverTarget = nil
         gestures.reset()
@@ -772,14 +793,19 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
     }
 
     func jump(to day: CivilDate) {
+        let previousDay = store.viewingDay
         interruptTurn()
         store.show(day)
         engine.jump(to: day)
         refreshStatic()
         onDayChange?(day)
+        if day != previousDay {
+            triggerFestivalCelebration(for: day)
+        }
     }
 
     func turn(_ direction: TurnDirection) {
+        festivalCelebration.stop()
         prints.dismiss()
         focusTarget = nil
         hoverTarget = nil
@@ -1077,6 +1103,7 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
 
     func gestureAdapterDidBegin(_ adapter: GestureAdapter, gestureID: UUID, direction: TurnDirection) {
         guard engine.isIdle, engine.begin(gestureID: gestureID, direction: direction) else { return }
+        festivalCelebration.stop()
         focusTarget = nil
         hoverTarget = nil
         if !reduceMotion { showFlip() }
@@ -1216,9 +1243,25 @@ final class CalendarSceneView: NSView, GestureAdapterDelegate {
             displayIfNeeded()
             flipView.hideFlip()
             CATransaction.commit()
+            if committed {
+                triggerFestivalCelebration(for: store.viewingDay)
+            }
             schedulePrewarm()
             onTurnIdle?()
         }
+    }
+
+    private func triggerFestivalCelebration(for day: CivilDate) {
+        guard !reduceMotion, currentLook.festivalEnabled, !isOverlayOpen, engine.isIdle else {
+            festivalCelebration.stop()
+            return
+        }
+        guard let kind = FestivalAnimationKind.resolve(for: day) else {
+            festivalCelebration.stop()
+            return
+        }
+        let theme = PaperTheme.resolve(day: day, dark: currentLook.dark, festivalEnabled: currentLook.festivalEnabled)
+        festivalCelebration.play(kind: kind, theme: theme)
     }
 
     private var prewarmGeneration = 0

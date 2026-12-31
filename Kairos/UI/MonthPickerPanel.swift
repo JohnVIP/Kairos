@@ -304,7 +304,11 @@ final class MonthPickerPanel: NSView {
     static func dateLabel(_ day: CivilDate, today: CivilDate) -> String {
         let weekdays = ["日", "一", "二", "三", "四", "五", "六"]
         let weekday = weekdays[day.weekday() - 1]
-        return "\(day.year)年\(day.month)月\(day.day)日，星期\(weekday)" + (day == today ? "，今天" : "")
+        var result = "\(day.year)年\(day.month)月\(day.day)日，星期\(weekday)" + (day == today ? "，今天" : "")
+        if let holiday = ChinaHolidayCalendar.entry(for: day) {
+            result += "，\(holiday.detailLabel)"
+        }
+        return result
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -520,6 +524,24 @@ private final class MonthGridCanvas: NSView {
             let label = NSAttributedString(string: "\(day.day)", attributes: attrs)
             let size = label.size()
             label.draw(at: NSPoint(x: rect.midX - size.width / 2, y: circleRect.midY - size.height / 2))
+
+            if let holiday = ChinaHolidayCalendar.entry(for: day) {
+                let tagBase: NSColor
+                if holiday.isRestDay {
+                    tagBase = theme.kind == .ivory ? NSColor(hex: 0xa64633) : NSColor(hex: 0xf0bd82)
+                } else {
+                    tagBase = theme.muted
+                }
+                let tagColor = isCurrentMonth ? tagBase : tagBase.withAlphaComponent(0.45)
+                let tagAttr = NSAttributedString(string: holiday.shortTag, attributes: [
+                    .font: NSFont.systemFont(ofSize: 7.2, weight: .semibold),
+                    .foregroundColor: tagColor
+                ])
+                let tagSize = tagAttr.size()
+                let tagX = min(rect.maxX - tagSize.width - 1, circleRect.maxX - 1)
+                let tagY = max(rect.minY, circleRect.minY - 1.5)
+                tagAttr.draw(at: NSPoint(x: tagX, y: tagY))
+            }
 
             if day == today && !isSelected {
                 theme.accent.withAlphaComponent(0.55).setStroke()

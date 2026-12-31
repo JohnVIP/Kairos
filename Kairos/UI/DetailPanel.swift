@@ -1161,6 +1161,24 @@ private final class WeatherSheetCanvas: NSView {
         let maxTextW = max(80, width - inset * 2 - 86)
 
         drawSingleLine(solarLine, in: CGRect(x: inset, y: top + 8, width: maxTextW, height: 14), size: 10.5, color: theme.muted, weight: .medium)
+        if let holiday = ChinaHolidayCalendar.entry(for: snapshot.day) {
+            let solarW = measureText(solarLine, size: 10.5, weight: .medium).width
+            let tagText = holiday.shortTag
+            let tagW: CGFloat = 15
+            let tagX = inset + solarW + 5
+            if tagX + tagW <= inset + maxTextW {
+                let tagRect = CGRect(x: tagX, y: top + 7.5, width: tagW, height: 14.5)
+                let tagColor = holiday.isRestDay
+                    ? (dark ? NSColor(hex: 0xf0bd82) : NSColor(hex: 0xa64633))
+                    : theme.muted
+                ctx.saveGState()
+                ctx.setFillColor(tagColor.withAlphaComponent(dark ? 0.22 : 0.13).cgColor)
+                ctx.addPath(CGPath(roundedRect: tagRect, cornerWidth: 3.5, cornerHeight: 3.5, transform: nil))
+                ctx.fillPath()
+                ctx.restoreGState()
+                drawText(tagText, at: CGPoint(x: tagRect.midX, y: tagRect.minY + 10.6), size: 8.8, color: tagColor, weight: .semibold, align: .center)
+            }
+        }
 
         let lunarLine = "\(snapshot.lunar.yearCaption) · \(snapshot.lunar.shortDate)"
         drawSingleLine(lunarLine, in: CGRect(x: inset, y: top + 24, width: maxTextW, height: 18), size: 13, color: theme.ink, weight: .semibold)

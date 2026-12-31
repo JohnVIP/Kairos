@@ -256,10 +256,46 @@ enum PaperPainter {
         // Hero Solar Centerpiece: generous editorial whitespace around weekday eyebrow + monumental numeral.
         let weekdayIndex = day.weekday() - 1
         let weekdayCN = "星期\(weekdays[weekdayIndex])"
-        let eyebrowRight = theme.festivalLabel ?? weekdayEN[weekdayIndex]
+        let holidayEntry = ChinaHolidayCalendar.entry(for: day)
+        let eyebrowRight: String
+        if let festivalLabel = theme.festivalLabel {
+            eyebrowRight = festivalLabel
+        } else if let holidayEntry {
+            eyebrowRight = holidayEntry.isRestDay ? holidayEntry.holidayName : "\(holidayEntry.holidayName)调休"
+        } else {
+            eyebrowRight = weekdayEN[weekdayIndex]
+        }
         let eyebrowLine = "\(weekdayCN)  ·  \(eyebrowRight)"
-        let eyebrowKern: CGFloat = theme.festivalLabel == nil ? 1.0 : 0.45
-        drawText(eyebrowLine, at: CGPoint(x: w / 2, y: look.theatreEnabled ? 92 : 114), size: look.theatreEnabled ? 11.5 : 12.5, color: accent, weight: .medium, align: .center, kern: eyebrowKern)
+        let eyebrowKern: CGFloat = (theme.festivalLabel == nil && holidayEntry == nil) ? 1.0 : 0.45
+        let eyebrowSize: CGFloat = look.theatreEnabled ? 11.5 : 12.5
+        let eyebrowY: CGFloat = look.theatreEnabled ? 92 : 114
+        if let holidayEntry {
+            let lineW = measureText(eyebrowLine, size: eyebrowSize, weight: .medium, kern: eyebrowKern).width
+            let pillSize: CGFloat = 15
+            let gap: CGFloat = 6
+            let totalW = lineW + gap + pillSize
+            let startX = (w - totalW) / 2
+            drawText(eyebrowLine, at: CGPoint(x: startX, y: eyebrowY), size: eyebrowSize, color: accent, weight: .medium, align: .left, kern: eyebrowKern)
+            let pillColor: NSColor
+            if holidayEntry.isRestDay {
+                pillColor = theme.kind == .ivory ? NSColor(hex: 0xa64633) : NSColor(hex: 0xf0bd82)
+            } else {
+                pillColor = theme.kind == .ivory ? NSColor(hex: 0x5c6860) : NSColor(hex: 0xa8b3ac)
+            }
+            let pillRect = CGRect(x: startX + lineW + gap, y: eyebrowY - 12.2, width: pillSize, height: pillSize)
+            ctx.saveGState()
+            ctx.setFillColor(pillColor.withAlphaComponent(theme.kind == .ivory ? 0.13 : 0.22).cgColor)
+            ctx.addPath(CGPath(roundedRect: pillRect, cornerWidth: 4, cornerHeight: 4, transform: nil))
+            ctx.fillPath()
+            ctx.setStrokeColor(pillColor.withAlphaComponent(theme.kind == .ivory ? 0.34 : 0.42).cgColor)
+            ctx.setLineWidth(0.6)
+            ctx.addPath(CGPath(roundedRect: pillRect.insetBy(dx: 0.3, dy: 0.3), cornerWidth: 4, cornerHeight: 4, transform: nil))
+            ctx.strokePath()
+            ctx.restoreGState()
+            drawText(holidayEntry.shortTag, at: CGPoint(x: pillRect.midX, y: pillRect.minY + 11.2), size: 9, color: pillColor, weight: .semibold, align: .center)
+        } else {
+            drawText(eyebrowLine, at: CGPoint(x: w / 2, y: eyebrowY), size: eyebrowSize, color: accent, weight: .medium, align: .center, kern: eyebrowKern)
+        }
         drawText(String(format: "%02d", day.day), at: CGPoint(x: w / 2, y: look.theatreEnabled ? 157 : 248), size: look.theatreEnabled ? 81 : 142, color: theme.number, weight: .bold, align: .center, mono: true, kern: -3.0)
 
         if look.theatreEnabled {

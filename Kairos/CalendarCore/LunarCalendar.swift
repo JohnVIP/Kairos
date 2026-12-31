@@ -178,3 +178,124 @@ enum LunarCalendar {
         return normalizedDegrees(apparent)
     }
 }
+
+// MARK: - China Statutory Holidays & Makeup Workdays (State Council Official Notices)
+
+enum ChinaHolidayKind: Equatable {
+    case holiday(name: String)
+    case workday(name: String)
+}
+
+struct ChinaHolidayEntry: Equatable {
+    let kind: ChinaHolidayKind
+
+    var shortTag: String {
+        switch kind {
+        case .holiday: return "休"
+        case .workday: return "班"
+        }
+    }
+
+    var holidayName: String {
+        switch kind {
+        case .holiday(let name), .workday(let name): return name
+        }
+    }
+
+    var isRestDay: Bool {
+        if case .holiday = kind { return true }
+        return false
+    }
+
+    var isAdjustedWorkday: Bool {
+        if case .workday = kind { return true }
+        return false
+    }
+
+    var detailLabel: String {
+        switch kind {
+        case .holiday(let name): return "\(name)放假"
+        case .workday(let name): return "\(name)调休上班"
+        }
+    }
+}
+
+/// Official State Council General Office (国务院办公厅) public holiday & makeup-workday schedules.
+/// Sources:
+/// - 2025: 国办发明电〔2024〕12号
+/// - 2026: 国办发明电〔2025〕7号
+/// - 2027: 国办发明电〔2026〕10号
+enum ChinaHolidayCalendar {
+    private static let entries: [String: ChinaHolidayEntry] = {
+        var map: [String: ChinaHolidayEntry] = [:]
+
+        func addHoliday(_ name: String, year: Int, startMonth: Int, startDay: Int, days: Int) {
+            let start = CivilDate(year: year, month: startMonth, day: startDay)
+            for offset in 0..<days {
+                map[start.adding(days: offset).description] = ChinaHolidayEntry(kind: .holiday(name: name))
+            }
+        }
+
+        func addWorkday(_ name: String, year: Int, month: Int, day: Int) {
+            let d = CivilDate(year: year, month: month, day: day)
+            map[d.description] = ChinaHolidayEntry(kind: .workday(name: name))
+        }
+
+        // MARK: 2025年（国办发明电〔2024〕12号）
+        addHoliday("元旦", year: 2025, startMonth: 1, startDay: 1, days: 1)
+        addHoliday("春节", year: 2025, startMonth: 1, startDay: 28, days: 8)
+        addWorkday("春节", year: 2025, month: 1, day: 26)
+        addWorkday("春节", year: 2025, month: 2, day: 8)
+        addHoliday("清明节", year: 2025, startMonth: 4, startDay: 4, days: 3)
+        addHoliday("劳动节", year: 2025, startMonth: 5, startDay: 1, days: 5)
+        addWorkday("劳动节", year: 2025, month: 4, day: 27)
+        addHoliday("端午节", year: 2025, startMonth: 5, startDay: 31, days: 3)
+        addHoliday("国庆节", year: 2025, startMonth: 10, startDay: 1, days: 8)
+        addWorkday("国庆节", year: 2025, month: 9, day: 28)
+        addWorkday("国庆节", year: 2025, month: 10, day: 11)
+
+        // MARK: 2026年（国办发明电〔2025〕7号）
+        addHoliday("元旦", year: 2026, startMonth: 1, startDay: 1, days: 3)
+        addWorkday("元旦", year: 2026, month: 1, day: 4)
+        addHoliday("春节", year: 2026, startMonth: 2, startDay: 15, days: 9)
+        addWorkday("春节", year: 2026, month: 2, day: 14)
+        addWorkday("春节", year: 2026, month: 2, day: 28)
+        addHoliday("清明节", year: 2026, startMonth: 4, startDay: 4, days: 3)
+        addHoliday("劳动节", year: 2026, startMonth: 5, startDay: 1, days: 5)
+        addWorkday("劳动节", year: 2026, month: 5, day: 9)
+        addHoliday("端午节", year: 2026, startMonth: 6, startDay: 19, days: 3)
+        addHoliday("中秋节", year: 2026, startMonth: 9, startDay: 25, days: 3)
+        addHoliday("国庆节", year: 2026, startMonth: 10, startDay: 1, days: 7)
+        addWorkday("国庆节", year: 2026, month: 9, day: 20)
+        addWorkday("国庆节", year: 2026, month: 10, day: 10)
+
+        // MARK: 2027年（国办发明电〔2026〕10号）
+        addHoliday("元旦", year: 2027, startMonth: 1, startDay: 1, days: 3)
+        addHoliday("春节", year: 2027, startMonth: 2, startDay: 5, days: 9)
+        addWorkday("春节", year: 2027, month: 1, day: 31)
+        addWorkday("春节", year: 2027, month: 2, day: 14)
+        addHoliday("清明节", year: 2027, startMonth: 4, startDay: 3, days: 3)
+        addHoliday("劳动节", year: 2027, startMonth: 5, startDay: 1, days: 5)
+        addWorkday("劳动节", year: 2027, month: 5, day: 8)
+        addHoliday("端午节", year: 2027, startMonth: 6, startDay: 9, days: 1)
+        addHoliday("中秋节", year: 2027, startMonth: 9, startDay: 15, days: 1)
+        addHoliday("国庆节", year: 2027, startMonth: 10, startDay: 1, days: 7)
+        addWorkday("国庆节", year: 2027, month: 9, day: 26)
+        addWorkday("国庆节", year: 2027, month: 10, day: 9)
+
+        return map
+    }()
+
+    static func entry(for day: CivilDate) -> ChinaHolidayEntry? {
+        entries[day.description]
+    }
+
+    static func officialNoticeCaption(for year: Int) -> String? {
+        switch year {
+        case 2025: return "国办发明电〔2024〕12号"
+        case 2026: return "国办发明电〔2025〕7号"
+        case 2027: return "国办发明电〔2026〕10号"
+        default: return nil
+        }
+    }
+}
