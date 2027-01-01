@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.9] - 2027-01-01
+
+### 简体中文
+
+- 修复天气设置为「自动定位」时，后台定时刷新、唤醒或手动刷新可能反复弹出 macOS 位置权限授权提示框的问题。
+- 后台静默刷新现仅在已获授权时使用 CoreLocation 静默定位；未授权或处于未决定状态时不再弹窗，自动静默回退至国内直连 / 时区校验 GeoIP 定位；仅在用户主动切换为「自动定位」时至多提示一次。
+
+### English
+
+- Fixed an issue where background weather refreshes, system wake, or manual refreshes could repeatedly trigger the macOS Location Services authorization prompt when Automatic Location is enabled.
+- Silent background refreshes now use CoreLocation only when already authorized; when not determined or denied, Kairos no longer prompts and silently falls back to domestic direct / timezone-validated GeoIP, requesting permission at most once only when the user explicitly switches into Automatic Location.
+
 ## [0.6.8] - 2026-12-31
 
 ### 简体中文

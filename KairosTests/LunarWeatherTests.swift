@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import XCTest
 @testable import Kairos
@@ -575,5 +576,30 @@ final class LunarWeatherTests: XCTestCase {
         scene.jump(to: startDay)
         scene.jump(to: newYear)
         XCTAssertFalse(scene.isFestivalAnimationPlaying)
+    }
+
+    func testCoreLocationAuthorizationNeverPromptsInBackgroundOrRepeatedly() {
+        // Silent background refreshes must never pop up a system location permission prompt.
+        XCTAssertFalse(CoreLocationProvider.shouldRequestAuthorization(
+            status: .notDetermined, allowPrompt: false, alreadyPrompted: false
+        ))
+        // Explicit opt-in while notDetermined may prompt once.
+        XCTAssertTrue(CoreLocationProvider.shouldRequestAuthorization(
+            status: .notDetermined, allowPrompt: true, alreadyPrompted: false
+        ))
+        // Once prompted in this session, never nag again even on explicit opt-in.
+        XCTAssertFalse(CoreLocationProvider.shouldRequestAuthorization(
+            status: .notDetermined, allowPrompt: true, alreadyPrompted: true
+        ))
+        // Already authorized, denied, or restricted must never prompt.
+        XCTAssertFalse(CoreLocationProvider.shouldRequestAuthorization(
+            status: .authorizedAlways, allowPrompt: true, alreadyPrompted: false
+        ))
+        XCTAssertFalse(CoreLocationProvider.shouldRequestAuthorization(
+            status: .denied, allowPrompt: true, alreadyPrompted: false
+        ))
+        XCTAssertFalse(CoreLocationProvider.shouldRequestAuthorization(
+            status: .restricted, allowPrompt: true, alreadyPrompted: false
+        ))
     }
 }

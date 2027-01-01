@@ -9,7 +9,16 @@ final class CoreLocationProvider: NSObject, CLLocationManagerDelegate {
     private var manager: CLLocationManager?
     private var continuations: [CheckedContinuation<CLLocation?, Never>] = []
     private var pendingAuthUpgrade = false
+    private var hasRequestedAuthorizationInSession = false
     var onAuthorizationGranted: (() -> Void)?
+
+    nonisolated static func shouldRequestAuthorization(
+        status: CLAuthorizationStatus,
+        allowPrompt: Bool,
+        alreadyPrompted: Bool
+    ) -> Bool {
+        status == .notDetermined && allowPrompt && !alreadyPrompted
+    }
 
     private override init() {
         super.init()
@@ -25,9 +34,9 @@ final class CoreLocationProvider: NSObject, CLLocationManagerDelegate {
     }
 
     /// Attempts to obtain a city-level physical location from macOS CoreLocation (Wi-Fi positioning).
-    /// Returns nil quickly if permission is denied, restricted, or still awaiting user prompt
-    /// (while keeping the prompt alive so granting permission later triggers `onAuthorizationGranted`).
-    func resolveCurrentLocation(timeout: TimeInterval = 5.0) async -> WeatherLocation? {
+    /// Returns nil quickly if permission is denied, restricted, or not yet granted.
+    /// Never pops up a system authorization prompt during silent background refreshes (`allowAuthorizationPrompt == false`).
+    func resolveCurrentLocation(timeout: TimeInterval = 5.0, allowAuthorizationPrompt: Bool = false) async -> WeatherLocation? {
         guard CLLocationManager.locationServicesEnabled() else { return nil }
         let manager = ensureManager()
         let status = manager.authorizationStatus
@@ -36,10 +45,17 @@ final class CoreLocationProvider: NSObject, CLLocationManagerDelegate {
         case .denied, .restricted:
             return nil
         case .notDetermined:
-            // Trigger system permission prompt non-blockingly; fallback handles immediate weather,
-            // and granting permission invokes `onAuthorizationGranted` to upgrade immediately.
-            pendingAuthUpgrade = true
-            manager.requestWhenInUseAuthorization()
+            if Self.shouldRequestAuthorization(
+                status: status,
+                allowPrompt: allowAuthorizationPrompt,
+                alreadyPrompted: hasRequestedAuthorizationInSession
+            ) {
+                // Trigger system permission prompt non-blockingly at most once on explicit opt-in;
+                // GeoIP fallback handles immediate weather, and granting permission upgrades immediately.
+                hasRequestedAuthorizationInSession = true
+                pendingAuthUpgrade = true
+                manager.requestWhenInUseAuthorization()
+            }
             return nil
         case .authorized, .authorizedAlways:
             break

@@ -135,7 +135,7 @@ final class WeatherRepository {
         }
     }
 
-    func refresh(force: Bool = false, calendar: Calendar = .kairos) {
+    func refresh(force: Bool = false, allowLocationPrompt: Bool = false, calendar: Calendar = .kairos) {
         let now = Date()
         let pending: (UUID, WeatherLocation?)? = lock.withLock {
             resetForTimeZoneIfNeeded(calendar.timeZone.identifier)
@@ -161,7 +161,12 @@ final class WeatherRepository {
 
         let task = Task.detached { [weak self] in
             guard let self, !Task.isCancelled else { return }
-            let result = await self.performFetch(preferredLocation: selection, force: force, calendar: calendar)
+            let result = await self.performFetch(
+                preferredLocation: selection,
+                force: force,
+                allowLocationPrompt: allowLocationPrompt,
+                calendar: calendar
+            )
             guard !Task.isCancelled else { return }
             self.finish(token: token, calendar: calendar, result: result)
         }
@@ -176,13 +181,14 @@ final class WeatherRepository {
     }
 
     func configure(_ mode: WeatherMode, location: WeatherLocation? = nil) {
+        let previousMode = settings.weatherMode
         settings.updatePreferences {
             settings.weatherMode = mode
             settings.weatherLocation = mode == .manual ? location : nil
         }
         lock.withLock { synchronizeLocationLocked(forceReset: true) }
         notify()
-        refresh(force: true)
+        refresh(force: true, allowLocationPrompt: mode == .automatic && previousMode != .automatic)
     }
 
     // Settings notifications are synchronous. Observers can read the repository
@@ -436,7 +442,12 @@ final class WeatherRepository {
         case failure(retry: Date?)
     }
 
-    private func performFetch(preferredLocation: WeatherLocation?, force: Bool, calendar: Calendar) async -> FetchOutcome {
+    private func performFetch(
+        preferredLocation: WeatherLocation?,
+        force: Bool,
+        allowLocationPrompt: Bool,
+        calendar: Calendar
+    ) async -> FetchOutcome {
         let resolvedLocation: WeatherLocation?
         if let preferredLocation {
             resolvedLocation = preferredLocation
@@ -446,7 +457,10 @@ final class WeatherRepository {
                 && resolvedAt.map { Date().timeIntervalSince($0) < 1800 } == true
             if !force, cacheFresh, let cached {
                 resolvedLocation = cached
-            } else if let detected = await detectAutomaticLocation(timeZone: calendar.timeZone) {
+            } else if let detected = await detectAutomaticLocation(
+                timeZone: calendar.timeZone,
+                allowLocationPrompt: allowLocationPrompt
+            ) {
                 resolvedLocation = detected
             } else if let cached, cached.isAutomatic {
                 resolvedLocation = cached
@@ -494,8 +508,9 @@ final class WeatherRepository {
     /// 1) macOS native CoreLocation (Wi-Fi positioning — unaffected by VPN/proxy)
     /// 2) Domestic direct-routed GeoIP when system timezone is Mainland China (bypasses proxy rules)
     /// 3) Global GeoIP with timezone consistency validation (rejects distant VPN exit nodes)
-    private func detectAutomaticLocation(timeZone: TimeZone) async -> WeatherLocation? {
-        if useCoreLocation, let native = await CoreLocationProvider.shared.resolveCurrentLocation() {
+    private func detectAutomaticLocation(timeZone: TimeZone, allowLocationPrompt: Bool) async -> WeatherLocation? {
+        if useCoreLocation,
+           let native = await CoreLocationProvider.shared.resolveCurrentLocation(allowAuthorizationPrompt: allowLocationPrompt) {
             return native
         }
 
